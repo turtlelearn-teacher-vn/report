@@ -476,6 +476,19 @@ const TL = {'Tiền YCT 1':'Level 1','YCT 1':'Level 4','YCT 2':'Level 5'};
 const CR = {
   YCT:['Tinh thần học tập',['Chú ý lắng nghe cô','Hợp tác, làm theo hướng dẫn','Mạnh dạn nói, phát âm','Hứng thú tham gia','Tập trung đến hết bài']],
   HSK:['Kỹ năng nói chung',['Phát âm & thanh điệu','Độ lưu loát','Vốn từ vựng','Ngữ pháp, đặt câu','Phản xạ giao tiếp']]};
+const TC = {
+  'Chưa học (tiền YCT 1)':{nghe:'Âm thanh, chào hỏi 你好/再见, số 1–10, màu sắc cơ bản',noi:'Chào hỏi, nói tên, nhắc lại từ theo cô',doc:'Nhận biết pinyin và chữ đơn giản (人, 口, 大, 小)',viet:'Nét cơ bản, chữ 一 二 三',dich:'Từ đơn: chào, cảm ơn, số đếm'},
+  'YCT 1':{nghe:'Chào hỏi, số 1–10, gia đình, màu sắc, con vật, đồ ăn',noi:'Giới thiệu tên, tuổi; hỏi 这是什么',doc:'Từ vựng YCT 1, ghép chữ với tranh',viet:'Chữ đơn: 人 口 大 小 中 山…',dich:'Câu ngắn 我叫… / 我…岁'},
+  'YCT 2':{nghe:'Thời gian, ngày tháng, trường học, cơ thể, sở thích',noi:'你喜欢什么, 在哪儿, 有没有',doc:'Câu ngắn, chọn đúng/sai theo tranh',viet:'Từ hai chữ, câu 我喜欢…',dich:'Câu với 喜欢 / 在 / 有'},
+  'YCT 3':{nghe:'Hội thoại ngắn: sinh hoạt hằng ngày, thời tiết, mua sắm',noi:'Kể việc trong ngày, dùng 了 / 在 + động từ',doc:'Đoạn văn 3–4 câu',viet:'Câu với 想 / 会 / 能',dich:'Câu với 了, 比, 因为…所以'},
+  'YCT 4+':{nghe:'Hội thoại dài hơn: kế hoạch, cảm xúc, trường lớp',noi:'Kể chuyện theo tranh, so sánh',doc:'Đoạn văn ngắn, câu hỏi chi tiết',viet:'Đoạn 2–3 câu',dich:'Câu phức 虽然…但是, 一边…一边'},
+  'Chưa học (HSK 1 từ đầu)':{nghe:'Pinyin, thanh điệu, chào hỏi, số đếm',noi:'Chào hỏi, nói tên, quốc tịch',doc:'Pinyin và chữ Hán cơ bản',viet:'Nét cơ bản và chữ đơn',dich:'Từ đơn, câu chào hỏi'},
+  'HSK 1':{nghe:'Chào hỏi, gia đình, thời gian, mua sắm',noi:'Giới thiệu bản thân; câu hỏi 什么 / 哪儿 / 几',doc:'Câu ngắn, ghép câu hỏi với câu trả lời',viet:'Chữ Hán HSK 1',dich:'Câu với 是 / 有 / 在, câu hỏi 吗 / 呢'},
+  'HSK 2':{nghe:'Thời tiết, sức khỏe, đi lại, công việc',noi:'Kể việc đã làm với 了 / 过 / 正在, so sánh với 比',doc:'Đoạn ngắn 2–3 câu',viet:'Câu với 要 / 会 / 可以',dich:'Câu với 因为…所以, 还是 / 或者'},
+  'HSK 3':{nghe:'Hội thoại về đời sống, học tập, công việc',noi:'Bổ ngữ kết quả, bổ ngữ khả năng; câu 把 / 被',doc:'Đoạn văn khoảng 100–150 chữ',viet:'Sắp xếp từ thành câu, viết chữ',dich:'Câu 把 / 被, 越来越, 除了…以外'},
+  'HSK 4':{nghe:'Hội thoại và đoạn độc thoại dài',noi:'Trình bày ý kiến về một chủ đề',doc:'Đoạn văn nghị luận ngắn',viet:'Đặt câu với từ cho sẵn, mô tả tranh',dich:'Câu phức nhiều liên từ'},
+  'HSK 5':{nghe:'Phỏng vấn, tin tức ngắn',noi:'Thảo luận chủ đề xã hội',doc:'Bài báo, bài viết ngắn',viet:'Đoạn văn khoảng 80 chữ',dich:'Dịch đoạn văn ngắn'}
+};
 const CRV = [['Tốt',100],['Khá',70],['Cần cố gắng',40]];
 const CMT = {
   nghe:['Cần làm quen thêm với âm và từ cơ bản qua nghe lặp lại.','Nghe được từ quen thuộc, còn nhầm khi câu dài hoặc nói nhanh.','Nghe hiểu phần lớn nội dung, cần luyện thêm hội thoại dài hơn.','Nghe hiểu tốt câu và hội thoại ngắn, phản xạ nhanh.'],
@@ -686,7 +699,9 @@ function report(X, d){
   const tb = band(R.total), tr = CR[X.track]?X.track:'YCT', [ct, cl] = CR[tr];
   const rows = SK.map((sk,i)=>{ const r=R.sc[i], b=band(r?r.p:null);
     return `<tr><td><b style="color:${sk.c}">●</b> <b>${sk.vn}</b> <span style="color:#6b7280">${sk.zh}</span></td><td class="r">${r?`${r.got}/${r.max}`:'—'}</td><td><div class="bar"><span style="width:${r?r.p:0}%;background:${sk.c}"></span></div></td><td><span class="chip ${b[0]}">${b[1]}${r?` · ${r.p}%`:''}</span></td><td class="cm">${r?CMT[sk.id][b[2]]:'Sẽ đánh giá ở buổi học đầu tiên.'}</td></tr>`; }).join('');
-  const parts = SK.map((sk,i)=> R.sc[i] ? sk.grp.map(g=>{const x=grpScore(X,g);return `<tr><td style="color:${sk.c};font-weight:600">${sk.vn}</td><td>${g[0]}</td><td class="r">${x.got}/${x.max}</td></tr>`;}).join('') : `<tr><td style="color:${sk.c};font-weight:600">${sk.vn}</td><td class="empty">Chưa đánh giá</td><td class="r">—</td></tr>`).join('');
+  const tcL = TC[X.lvl] || {};
+  const parts = SK.map((sk,i)=>{ const ct = tcL[sk.id] ? `<td rowspan="${R.sc[i]?sk.grp.length:1}" style="font-size:10.5px;color:#374151;border-left:1px solid #f1f2f4">${esc(tcL[sk.id])}</td>` : `<td rowspan="${R.sc[i]?sk.grp.length:1}"></td>`;
+    return R.sc[i] ? sk.grp.map((g,j)=>{const x=grpScore(X,g);return `<tr>${j===0?`<td rowspan="${sk.grp.length}" style="color:${sk.c};font-weight:600">${sk.vn}</td>`:''}<td>${g[0]}</td>${j===0?ct:''}<td class="r">${x.got}/${x.max}</td></tr>`;}).join('') : `<tr><td style="color:${sk.c};font-weight:600">${sk.vn}</td><td class="empty">Chưa đánh giá</td>${ct}<td class="r">—</td></tr>`; }).join('');
   const crit = cl.map((c,i)=>{const v=(X.crit||{})[tr+i];const l=CRV.find(x=>x[1]===v);return `<li>${c}: <b>${l?l[0]:'—'}</b></li>`;}).join('');
   return `
   <div class="hdr"><div style="display:flex;align-items:center;gap:10px"><img src="${LOGO}" alt=""><span style="font-size:26px;font-weight:700;color:#009346">Turtle Learn</span></div><div class="ttl"><h1>BÁO CÁO ĐÁNH GIÁ ĐẦU VÀO</h1><div>PLACEMENT TEST REPORT</div></div></div>
@@ -710,8 +725,8 @@ function report(X, d){
   <h3><i>03</i>Phương pháp đánh giá</h3>
   <div class="meth avoid"><div class="card"><b>Bài test (80%)</b><ul><li>36 câu, 5 kỹ năng: Nghe, Nói, Đọc, Viết, Dịch.</li><li>Câu trắc nghiệm: đúng 1 điểm. Câu nói / viết câu / dịch: 2 – 1 – 0 điểm.</li><li>Điểm bài test = trung bình tỉ lệ các kỹ năng đã đánh giá.</li></ul></div>
     <div class="card"><b>Giáo viên đánh giá (20%) · ${ct}</b><ul>${crit}</ul></div></div>
-  <h3><i>04</i>Chi tiết từng phần</h3>
-  <table class="avoid"><thead><tr><th>Kỹ năng</th><th>Dạng bài</th><th style="text-align:right">Điểm</th></tr></thead><tbody>${parts}</tbody></table>
+  <h3><i>04</i>Chi tiết từng phần · nội dung kiểm tra ${esc(X.lvl||'')}</h3>
+  <table class="avoid"><thead><tr><th>Kỹ năng</th><th>Dạng bài</th><th>Nội dung kiểm tra</th><th style="text-align:right">Điểm</th></tr></thead><tbody>${parts}</tbody></table>
   <h3><i>05</i>Nhận xét của giáo viên</h3>
   <div class="card note avoid">${esc(X.note)||'<span class="empty">—</span>'}</div>
   <div class="sig avoid"><div><b>Quản lý chuyên môn</b><div class="sp"></div>${esc(d.manager||'Phạm Minh Khánh Ly')}</div><div><b>Giáo viên</b><div class="sp"></div>${esc(X.teacher)}</div></div>
@@ -778,8 +793,8 @@ fillInputs(); sheetAll();
 /* ---------- điểm danh, công việc, báo cáo tháng ---------- */
 const TASKS = [
   ['tongket','Gửi tổng kết buổi học cho phụ huynh'],['btvn','Giao / nhắc bài tập về nhà'],['chambai','Chấm, chữa bài tập'],
-  ['soanbai','Soạn giáo án / slide'],['testdv','Test đầu vào'],['hocthu','Dạy học thử'],['hop','Họp chuyên môn / đào tạo'],
-  ['phhuynh','Trao đổi với phụ huynh'],['tailieu','Làm tài liệu, học liệu'],['truc','Trực trung tâm / sự kiện']];
+  ['soanbai','Soạn giáo án / slide',1],['testdv','Test đầu vào'],['hocthu','Dạy học thử'],['hop','Họp chuyên môn / đào tạo'],
+  ['phhuynh','Trao đổi với phụ huynh'],['tailieu','Làm tài liệu, học liệu',1],['truc','Trực trung tâm / sự kiện']];
 const KINDS = [['main','Dạy chính'],['sub','Dạy thay'],['makeup','Học bù'],['off','Lớp nghỉ']];
 const KN = Object.fromEntries(KINDS), TN = Object.fromEntries(TASKS);
 const taught = s => s.kind!=='off';
@@ -846,7 +861,7 @@ function renderDay(){
     if (sl.dataset.k!==key){ sl.dataset.k=key; sl.innerHTML='<option value="">Tất cả cơ sở</option>'+cs.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join(''); }
     sl.value=otherCenter; sl.hidden=cs.length<2; }
   renderOther();
-  $('dTasks').innerHTML = TASKS.map(([k,l])=>`<button class="task" type="button" data-t="${k}" aria-pressed="${D.tasks.includes(k)}"><span class="tick">${D.tasks.includes(k)?'✓':''}</span>${l}</button>`).join('');
+  $('dTasks').innerHTML = TASKS.filter(t=>!t[2]||D.tasks.includes(t[0])).map(([k,l])=>`<button class="task" type="button" data-t="${k}" aria-pressed="${D.tasks.includes(k)}"><span class="tick">${D.tasks.includes(k)?'✓':''}</span>${l}</button>`).join('');
   { const box=$('dTest');
     if (!box.contains(document.activeElement)){
       if (!D.tasks.includes('testdv')) box.innerHTML='';

@@ -369,12 +369,12 @@ body.ro #delBtn,body.ro .acc{display:none!important}
     <div class="ph"><span class="ic" style="background:var(--g)">到</span><div><h2>Điểm danh đi dạy</h2><small>Chọn ngày, tích lớp đã dạy và bài đã học. Trang tự lưu.</small></div></div>
     <div class="dnav"><button class="arr" id="dPrev" type="button" aria-label="Ngày trước">‹</button><input type="date" id="dDate" aria-label="Ngày"><button class="arr" id="dNext" type="button" aria-label="Ngày sau">›</button><button class="mini" id="dToday" type="button">Hôm nay</button><span class="sv" id="dSaved"></span></div>
     <div id="dClasses"></div>
+    <div id="dTest"></div>
     <div class="fl" style="margin-top:12px"><span>Dạy thay</span><select id="dOtherCenter" aria-label="Lọc lớp theo cơ sở" hidden><option value="">Tất cả cơ sở</option></select><div id="dOtherWrap"><input id="dOtherQ" type="search" autocomplete="off" placeholder="Gõ tên lớp, cơ sở hoặc giáo trình để tìm…" aria-label="Tìm lớp dạy thay"><div id="dOtherList" role="listbox" aria-label="Kết quả tìm lớp" hidden></div></div></div>
   </div>
-  <div class="panel">
+  <div class="panel" id="dWork">
     <div class="ph"><span class="ic" style="background:#1E5FA8">事</span><div><h2>Công việc trong ngày</h2><small>Tích những việc đã làm hôm nay</small></div></div>
     <div class="tasks" id="dTasks"></div>
-    <div id="dTest"></div>
     <textarea id="dNote" aria-label="Ghi chú" placeholder="Ghi chú thêm (không bắt buộc)" style="margin-top:12px"></textarea>
   </div>
   <div class="panel">
@@ -796,13 +796,13 @@ const TASKS = [
   ['soanbai','Soạn giáo án / slide',1],['testdv','Test đầu vào'],['hocthu','Dạy học thử'],['hop','Họp chuyên môn / đào tạo'],
   ['phhuynh','Trao đổi với phụ huynh'],['tailieu','Làm tài liệu, học liệu',1],['truc','Trực trung tâm / sự kiện']];
 const KINDS = [['main','Dạy chính'],['sub','Dạy thay'],['makeup','Học bù'],['off','Lớp nghỉ']];
-const KN = Object.fromEntries(KINDS), TN = Object.fromEntries(TASKS);
+const KN = Object.assign(Object.fromEntries(KINDS), {test:'Test đầu vào'}), TN = Object.fromEntries(TASKS);
 const taught = s => s.kind!=='off';
 const testOf = d => (d.tasks||[]).includes('testdv');
 const repsOf = (m, month) => [...all.values()].filter(r=>(r.byEmail||'').toLowerCase()===m && String(r.sheet?.date||'').startsWith(month));
 const myRepsOf = month => [...mine.values()].filter(r=>String(r.sheet?.date||'').startsWith(month));
 const subTag = o => [o.sub?`Dạy thay ${o.sub} buổi`:'', o.makeup?`Học bù ${o.makeup} buổi`:''].filter(Boolean).join(' · ');
-const testLine = A => (A.testN||A.testH||A.phieu) ? `Test đầu vào: ${A.testN} bài ghi tay · ${fmtH(A.testH)} giờ · ${A.phieu} phiếu đã chấm trên hệ thống` : '';
+const testLine = A => (A.testN||A.testH||A.phieu) ? `Test đầu vào: ${A.testN} ca · ${fmtH(A.testH)} giờ · ${A.phieu} phiếu đã chấm trên hệ thống` : '';
 let classes = {}, prog = {}, monthDocs = {}, curMonth = '', dayUnsub = null, D = null, saveT = null;
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const mLabel = m => m ? m.split('-').reverse().join('/') : '';
@@ -861,12 +861,16 @@ function renderDay(){
     if (sl.dataset.k!==key){ sl.dataset.k=key; sl.innerHTML='<option value="">Tất cả cơ sở</option>'+cs.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join(''); }
     sl.value=otherCenter; sl.hidden=cs.length<2; }
   renderOther();
-  $('dTasks').innerHTML = TASKS.filter(t=>!t[2]||D.tasks.includes(t[0])).map(([k,l])=>`<button class="task" type="button" data-t="${k}" aria-pressed="${D.tasks.includes(k)}"><span class="tick">${D.tasks.includes(k)?'✓':''}</span>${l}</button>`).join('');
-  { const box=$('dTest');
-    if (!box.contains(document.activeElement)){
-      if (!D.tasks.includes('testdv')) box.innerHTML='';
-      else { const k=myRepsOf(D.date).length, st='style="width:92px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font:inherit;background:var(--bg);color:var(--ink)"';
-        box.innerHTML=`<div class="fl" style="margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--gs)"><b>Test đầu vào hôm nay</b><label>Số bài test <input type="number" min="0" max="99" data-tf="testN" value="${D.testN!=null?esc(D.testN):''}" ${st}></label><label>Số giờ <input type="number" min="0" max="12" step="0.5" data-tf="testH" value="${D.testH!=null?esc(D.testH):''}" ${st}></label><small>${k?`Hệ thống đã có ${k} phiếu Chấm đầu vào cô gửi hôm nay.`:'Chưa có phiếu Chấm đầu vào nào gửi hôm nay.'}</small></div>`; } } }
+  $('dWork').hidden = D.tasks.includes('testdv');
+  $('dTasks').innerHTML = TASKS.filter(t=>t[0]!=='testdv'&&(!t[2]||D.tasks.includes(t[0]))).map(([k,l])=>`<button class="task" type="button" data-t="${k}" aria-pressed="${D.tasks.includes(k)}"><span class="tick">${D.tasks.includes(k)?'✓':''}</span>${l}</button>`).join('');
+  { const box=$('dTest'), ae=document.activeElement;
+    if (!(ae && ae.tagName==='INPUT' && box.contains(ae))){
+      const on=D.tasks.includes('testdv'), k=myRepsOf(D.date).length;
+      box.innerHTML=`<div class="cls${on?' on':''}" style="--g:#C2570C"><div class="top2" data-testtog="1" role="button" tabindex="0" aria-pressed="${on}"><span class="tick">${on?'✓':''}</span><div class="nm"><b>Test đầu vào</b><small>${on?(k?`Đã có ${k} phiếu Chấm đầu vào cô gửi hôm nay`:'Chưa có phiếu Chấm đầu vào nào gửi hôm nay'):'Tích nếu hôm nay cô có ca test đầu vào'}</small></div>${on&&(D.testN||D.testH)?`<span class="nx" style="color:#C2570C;background:#FCE9DC">${D.testN||0} ca · ${fmtH(+D.testH||0)}h</span>`:''}</div>
+        <div class="body">
+          <div class="fl"><span>Số ca test</span><div class="seg" style="--c:#C2570C">${[1,2,3,4].map(n=>`<button type="button" data-tq="testN" data-v="${n}" aria-pressed="${+D.testN===n}">${n}</button>`).join('')}</div><input type="number" min="0" max="99" data-tf="testN" value="${D.testN!=null?esc(D.testN):''}" aria-label="Số ca test" placeholder="khác"></div>
+          <div class="fl"><span>Số giờ</span><div class="seg" style="--c:#C2570C">${[0.5,1,1.5,2,3].map(h=>`<button type="button" data-tq="testH" data-v="${h}" aria-pressed="${+D.testH===h}">${String(h).replace('.',',')}h</button>`).join('')}</div><input type="number" min="0" max="12" step="0.5" data-tf="testH" value="${D.testH!=null?esc(D.testH):''}" aria-label="Số giờ test" placeholder="khác"></div>
+        </div></div>`; } }
   if (document.activeElement!==$('dNote')) $('dNote').value = D.note||'';
 }
 function sessOf(cid){ return D.sessions.find(x=>x.cid===cid); }
@@ -907,6 +911,11 @@ $('dOtherList').addEventListener('click', e=>{ const b=e.target.closest('[data-o
 document.addEventListener('click', e=>{ if (!e.target.closest('#dOtherWrap')){ otherOpen=false; $('dOtherList').hidden=true; } });
 $('dTasks').addEventListener('click', e=>{ const b=e.target.closest('[data-t]'); if(!b) return; const k=b.dataset.t; D.tasks = D.tasks.includes(k)?D.tasks.filter(x=>x!==k):[...D.tasks,k]; changed(); });
 $('dTest').addEventListener('input', e=>{ const el=e.target.closest('[data-tf]'); if(!el||!D) return; D[el.dataset.tf]=el.value===''?null:+el.value; changed(true); });
+$('dTest').addEventListener('change', e=>{ if (e.target.closest('[data-tf]')){ e.target.blur(); renderDay(); } });
+function toggleTest(){ D.tasks = D.tasks.includes('testdv') ? D.tasks.filter(x=>x!=='testdv') : [...D.tasks,'testdv']; changed(); }
+$('dTest').addEventListener('click', e=>{ if (!D) return; if (e.target.closest('[data-testtog]')){ toggleTest(); return; }
+  const b=e.target.closest('[data-tq]'); if (b){ const f=b.dataset.tq, v=+b.dataset.v; D[f] = +D[f]===v ? null : v; changed(); } });
+$('dTest').addEventListener('keydown', e=>{ if (e.target.closest('[data-testtog]') && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); toggleTest(); } });
 $('dNote').addEventListener('input', ()=>{ D.note=$('dNote').value; changed(true); });
 function changed(quiet){ if(!quiet) renderDay(); $('dSaved').textContent='Đang lưu…'; $('dSaved').classList.remove('ok'); clearTimeout(saveT); saveT=setTimeout(flush,700); }
 async function flush(){
@@ -926,19 +935,21 @@ function aggregate(docs, reps){
   const sess=[], tasks={}, notes=[]; let testN=0, testH=0;
   for (const d of Object.values(docs).sort((a,b)=>a.date.localeCompare(b.date))){
     for (const s of d.sessions||[]) sess.push(Object.assign({date:d.date}, s));
-    for (const t of d.tasks||[]) (tasks[t] = tasks[t]||[]).push(d.date);
+    for (const t of d.tasks||[]) if (t!=='testdv') (tasks[t] = tasks[t]||[]).push(d.date);
     if (d.note) notes.push([d.date, d.note]);
-    if (testOf(d)){ testN+=+d.testN||0; testH+=+d.testH||0; }
+    if (testOf(d)){ testN+=+d.testN||0; testH+=+d.testH||0; sess.push({date:d.date, cid:'__test', cname:'Test đầu vào', ccenter:d.center||'', kind:'test', h:+d.testH||0, n:null, lname:`${+d.testN||0} ca test`}); }
   }
   const done = sess.filter(taught), hours = done.reduce((a,s)=>a+(+s.h||0),0);
   const byClass = {};
   for (const s of sess){ const k=s.cid; const o = byClass[k] = byClass[k] || {name:s.cname, center:s.ccenter, n:0, h:0, off:0, sub:0, makeup:0, lessons:[]}; if (taught(s)){ o.n++; o.h+=+s.h||0; if (s.kind==='sub') o.sub++; if (s.kind==='makeup') o.makeup++; if (s.lname) o.lessons.push(s.lname); } else o.off++; }
-  const days = new Set(Object.values(docs).filter(d=>(d.sessions||[]).some(taught)).map(d=>d.date)).size;
-  return {sess, done, hours, byClass, tasks, notes, days, testN, testH, phieu:(reps||[]).length};
+  if (byClass.__test) byClass.__test.lessons = [`${testN} ca test`];
+  const days = new Set(Object.values(docs).filter(d=>(d.sessions||[]).some(taught) || testOf(d)).map(d=>d.date)).size;
+  const nClass = Object.keys(byClass).filter(k=>k!=='__test').length;
+  return {sess, done, hours, byClass, tasks, notes, days, nClass, testN, testH, phieu:(reps||[]).length};
 }
 const fmtH = h => (Math.round(h*10)/10).toString().replace('.',',');
 function lessonRange(arr){ const u=[...new Set(arr)]; if (!u.length) return '—'; return u.length<=3 ? u.join(', ') : `${u[0]} → ${u[u.length-1]} (${u.length} bài)`; }
-function kpiHtml(A){ return `<div class="kpis"><div><b>${A.done.length}</b><span>Buổi đã dạy</span></div><div><b>${fmtH(A.hours)}</b><span>Giờ dạy</span></div><div><b>${Object.keys(A.byClass).length}</b><span>Lớp</span></div><div><b>${Object.values(A.tasks).reduce((a,x)=>a+x.length,0)}</b><span>Đầu việc khác</span></div></div>`; }
+function kpiHtml(A){ return `<div class="kpis"><div><b>${A.done.length}</b><span>Buổi đã dạy</span></div><div><b>${fmtH(A.hours)}</b><span>Giờ dạy</span></div><div><b>${A.nClass}</b><span>Lớp</span></div><div><b>${Object.values(A.tasks).reduce((a,x)=>a+x.length,0)}</b><span>Đầu việc khác</span></div></div>`; }
 function classTable(A){ const r=Object.values(A.byClass); return r.length ? `<table class="tbl"><thead><tr><th>Lớp</th><th>Bài đã dạy</th><th class="r">Buổi</th><th class="r">Giờ</th></tr></thead><tbody>${r.map(o=>`<tr><td><b>${esc(o.name)}</b><br><small style="color:var(--mut)">${esc(o.center||'')}${o.off?` · nghỉ ${o.off} buổi`:''}</small>${subTag(o)?`<br><b style="color:#B8590B;font-size:12px">${subTag(o)}</b>`:''}</td><td>${esc(lessonRange(o.lessons))}</td><td class="r">${o.n}</td><td class="r">${fmtH(o.h)}</td></tr>`).join('')}</tbody></table>` : '<p class="empty2">Chưa có buổi dạy nào trong tháng.</p>'; }
 function renderMySum(){
   if (!curMonth) return;
@@ -1024,7 +1035,7 @@ function profileOf(m, docs){ const last=Object.values(docs).slice(-1)[0]||{}; re
 function renderMonth(){
   const g=byTeacher(), fc=$('gCenter').value;
   const rows=Object.entries(g).map(([m,docs])=>[m,profileOf(m,docs),aggregate(docs, repsOf(m,$('gMonth').value))]).filter(([,p])=>!fc||p.center===fc).sort((a,b)=>String(a[1].center+a[1].name).localeCompare(String(b[1].center+b[1].name)));
-  $('gTable').innerHTML = rows.length ? `<thead><tr><th>Giáo viên</th><th>Cơ sở</th><th class="r">Buổi</th><th class="r">Giờ</th><th class="r">Lớp</th><th class="r">Việc khác</th><th class="r">Test</th></tr></thead><tbody>${rows.map(([m,p,A])=>`<tr class="click" data-g="${esc(m)}" aria-current="${gSel===m}"><td><b>${esc(p.name)}</b></td><td>${esc(p.center)}</td><td class="r">${A.done.length}</td><td class="r">${fmtH(A.hours)}</td><td class="r">${Object.keys(A.byClass).length}</td><td class="r">${Object.values(A.tasks).reduce((a,x)=>a+x.length,0)}</td><td class="r">${A.testN||0}${A.phieu?` <small>(${A.phieu} phiếu)</small>`:''}</td></tr>`).join('')}</tbody>` : '<tbody><tr><td class="empty2">Chưa có dữ liệu tháng này.</td></tr></tbody>';
+  $('gTable').innerHTML = rows.length ? `<thead><tr><th>Giáo viên</th><th>Cơ sở</th><th class="r">Buổi</th><th class="r">Giờ</th><th class="r">Lớp</th><th class="r">Việc khác</th><th class="r">Test</th></tr></thead><tbody>${rows.map(([m,p,A])=>`<tr class="click" data-g="${esc(m)}" aria-current="${gSel===m}"><td><b>${esc(p.name)}</b></td><td>${esc(p.center)}</td><td class="r">${A.done.length}</td><td class="r">${fmtH(A.hours)}</td><td class="r">${A.nClass}</td><td class="r">${Object.values(A.tasks).reduce((a,x)=>a+x.length,0)}</td><td class="r">${A.testN||0} ca${A.phieu?` <small>(${A.phieu} phiếu)</small>`:''}</td></tr>`).join('')}</tbody>` : '<tbody><tr><td class="empty2">Chưa có dữ liệu tháng này.</td></tr></tbody>';
   if (gSel) showTeacher(gSel);
 }
 function showTeacher(m){
@@ -1040,7 +1051,7 @@ $('gCsv').addEventListener('click', ()=>{
   const ds=Object.values(gDocs).filter(d=>!fc||(staff[(d.email||'').toLowerCase()]?.center||d.center)===fc).sort((a,b)=>a.date.localeCompare(b.date));
   for (const d of ds){ const who=[vnDate(d.date), staff[d.email]?.name||d.name, d.email, d.center];
     for (const s of d.sessions||[]) lines.push([...who, s.cname, s.ccenter, s.lname, KN[s.kind], s.n??'', taught(s)?s.h:''].map(q).join(','));
-    if (testOf(d) && (d.testN||d.testH)) lines.push([...who,'Test đầu vào','','','Test đầu vào',d.testN??'',d.testH??''].map(q).join(',')); }
+    if (testOf(d) && (d.testN||d.testH)) lines.push([...who,'Test đầu vào','','',`${d.testN??0} ca`,'Test đầu vào','',d.testH??''].map(q).join(',')); }
   const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`Diem_danh_${$('gMonth').value}.csv`; a.click();
   $('gMsg').textContent=`Đã tải ${lines.length-1} dòng.`;
 });
@@ -1095,7 +1106,7 @@ else {
     const dispName = myInfo.name || u.displayName || mail.split('@')[0];
     $('whoName').textContent = dispName;
     const cTxt = myInfo.center || (isMgr?'Quản lý':isSale?'Sale':''); $('whoCenter').textContent=cTxt; $('whoCenter').hidden=!cTxt;
-    if (myInfo.name && !S.teacher){ S.teacher = myInfo.name; $('teacher').value=S.teacher; keep(); }
+    { const nm = myInfo.name || u.displayName || ''; if (nm){ S.teacher = nm; $('teacher').value = nm; keep(); } }
     $('gate').hidden=true; $('who').hidden=false; $('whoMail').textContent=mail; $('pwBtn').hidden = !u.providerData.some(p=>p.providerId==='password');
     if (!isSale) unsubs.push(onSnapshot(query(collection(fdb,'reports'), where('by','==',u.uid)), snap=>{ mine.clear(); for (const d of snap.docs) mine.set(d.id, Object.assign({id:d.id}, d.data())); renderMine(); renderMySum(); renderDay(); }, ()=>{}));
     if (isSale){ $('roles').hidden=true; startManager(); setRole('manager'); }

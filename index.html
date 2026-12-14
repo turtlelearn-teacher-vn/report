@@ -64,6 +64,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .impc{border:1.5px solid #f0e7d7;border-radius:16px;padding:14px 16px;margin-top:12px;background:#fff}
 .impc h4{margin:0 0 4px;font-size:17px}.impc .fl{margin-top:8px}.impc .fl input,.impc .fl select{flex:1;min-width:0;min-height:42px;border:1.5px solid #ece2cf;border-radius:12px;padding:6px 12px;background:#fff;font-size:15px}
 .impw{color:#B8590B;font-size:14px;margin:6px 0 0}.impw li{margin:2px 0}
+.teTbl input,.teTbl select{min-height:36px;font-size:14px;max-width:100%}.teTbl td{vertical-align:top}.teTbl [data-ef="n"]{margin-top:6px;width:100%}.tsed td{background:#fbf3e6}
 .tsmap select{min-width:180px;max-width:100%}.tsmap td{vertical-align:top}
 .impok{color:var(--g);font-weight:700}
 :root{--pbh:70px;--r1:88px}
@@ -650,6 +651,11 @@ label.f input:focus,label.f select:focus,textarea:focus,.search:focus{border-col
       <div style="overflow-x:auto"><table class="tbl pay" id="pTable"></table></div>
       <p class="hint" style="margin:10px 0 0">Gõ đơn giá một lần, trang nhớ cho các tháng sau. Thưởng, phụ cấp và khấu trừ chỉ tính cho tháng đang chọn. Ca dạy gồm dạy chính, dạy thay và học bù. Buổi "Lớp nghỉ" không tính. Ca test và việc khác chỉ ghi để chị xem, chị cộng vào thưởng nếu có trả.</p>
       <p class="hint" id="tsNow" style="margin:8px 0 0"></p>
+    </div>
+    <div class="panel" id="tePanel" data-sub="luong">
+      <div class="ph"><span class="ic" style="background:#C2570C">改</span><div><h2>Sửa, thêm chấm công</h2><small>Quản lý sửa, xoá hoặc thêm buổi cho từng cô theo tháng đang chọn, không cần đăng nhập tài khoản của cô</small></div></div>
+      <div class="mtools"><select id="teSel" aria-label="Chọn giáo viên"></select></div>
+      <div id="teOut"></div>
     </div>
     <div class="panel" id="tsPanel" data-sub="luong">
       <div class="ph"><span class="ic" style="background:#1F7A4D">入</span><div><h2>Nhập chấm công từ file</h2><small>Đưa chấm công các tháng trước (file câu trả lời biểu mẫu báo cáo công việc) vào bảng lương</small></div></div>
@@ -1587,7 +1593,7 @@ function renderMonth(){
   const rows=Object.entries(g).map(([m,docs])=>[m,profileOf(m,docs),aggregate(docs, repsOf(m,$('gMonth').value))]).filter(([,p])=>!fc||p.center===fc).sort((a,b)=>String(a[1].center+a[1].name).localeCompare(String(b[1].center+b[1].name)));
   $('gTable').innerHTML = rows.length ? `<thead><tr><th>Giáo viên</th><th>Cơ sở</th><th class="r">Buổi</th><th class="r">Giờ</th><th class="r">Lớp</th><th class="r">Việc khác</th><th class="r">Test</th></tr></thead><tbody>${rows.map(([m,p,A])=>`<tr class="click" data-g="${esc(m)}" aria-current="${gSel===m}"><td><b>${esc(p.name)}</b></td><td>${esc(p.center)}</td><td class="r">${A.done.length}</td><td class="r">${fmtH(A.hours)}</td><td class="r">${A.nClass}</td><td class="r">${Object.values(A.tasks).reduce((a,x)=>a+x.length,0)}</td><td class="r">${A.testN||0} ca${A.phieu?` <small>(${A.phieu} phiếu)</small>`:''}</td></tr>`).join('')}</tbody>` : '<tbody><tr><td class="empty2">Chưa có dữ liệu tháng này.</td></tr></tbody>';
   if (gSel) showTeacher(gSel);
-  renderPay(); tsNote();
+  renderPay(); tsNote(); renderTe();
 }
 const vnd = n => (Math.round(+n||0)).toLocaleString('vi-VN') + ' đ';
 const payKey = () => 'pay_' + $('gMonth').value;
@@ -1609,7 +1615,7 @@ function renderPay(){
   payPending=false;
   const rows=payRows(), sum=k=>rows.reduce((a,r)=>a+r[k],0);
   const inp=(r,f,v)=>`<input type="number" min="0" step="1000" inputmode="numeric" data-pm="${esc(r.m)}" data-pf="${f}" value="${v||''}" placeholder="0" aria-label="${f==='rate'?'Đơn giá mỗi ca':f==='plus'?'Thưởng, phụ cấp':'Khấu trừ'} của ${esc(r.p.name)}">`;
-  $('pTable').innerHTML = rows.length ? `<thead><tr><th>Giáo viên</th><th class="r">Ca dạy</th><th class="r">Giờ dạy</th><th>Test, việc khác</th><th class="r">Đơn giá/ca</th><th class="r">Thưởng, phụ cấp</th><th class="r">Khấu trừ</th><th class="r">Thực nhận</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.p.name)}</b><br><small style="color:var(--mut)">${esc(r.p.center)}</small></td><td class="r">${r.ca}</td><td class="r">${fmtH(r.cls)}</td><td><small>${esc(r.extra)||'—'}</small></td><td class="r">${inp(r,'rate',r.rate)}</td><td class="r">${inp(r,'plus',r.plus)}</td><td class="r">${inp(r,'minus',r.minus)}</td><td class="r"><b>${vnd(r.total)}</b>${r.ca&&!r.rate?'<br><small style="color:#c0392b">Chưa có đơn giá</small>':''}</td></tr>`).join('')}</tbody><tfoot><tr><td>Tổng ${rows.length} giáo viên</td><td class="r">${sum('ca')}</td><td class="r">${fmtH(sum('cls'))}</td><td></td><td></td><td class="r">${vnd(sum('plus'))}</td><td class="r">${vnd(sum('minus'))}</td><td class="r">${vnd(sum('total'))}</td></tr></tfoot>` : '<tbody><tr><td class="empty2">Chưa có giáo viên nào trong tháng này.</td></tr></tbody>';
+  $('pTable').innerHTML = rows.length ? `<thead><tr><th>Giáo viên</th><th class="r">Ca dạy</th><th class="r">Giờ dạy</th><th>Test, việc khác</th><th class="r">Đơn giá/ca</th><th class="r">Thưởng, phụ cấp</th><th class="r">Khấu trừ</th><th class="r">Thực nhận</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.p.name)}</b><br><small style="color:var(--mut)">${esc(r.p.center)}</small> <button class="mini" type="button" data-pe="${esc(r.m)}" style="margin-top:4px">Sửa chấm công</button></td><td class="r">${r.ca}</td><td class="r">${fmtH(r.cls)}</td><td><small>${esc(r.extra)||'—'}</small></td><td class="r">${inp(r,'rate',r.rate)}</td><td class="r">${inp(r,'plus',r.plus)}</td><td class="r">${inp(r,'minus',r.minus)}</td><td class="r"><b>${vnd(r.total)}</b>${r.ca&&!r.rate?'<br><small style="color:#c0392b">Chưa có đơn giá</small>':''}</td></tr>`).join('')}</tbody><tfoot><tr><td>Tổng ${rows.length} giáo viên</td><td class="r">${sum('ca')}</td><td class="r">${fmtH(sum('cls'))}</td><td></td><td></td><td class="r">${vnd(sum('plus'))}</td><td class="r">${vnd(sum('minus'))}</td><td class="r">${vnd(sum('total'))}</td></tr></tfoot>` : '<tbody><tr><td class="empty2">Chưa có giáo viên nào trong tháng này.</td></tr></tbody>';
 }
 $('pTable').addEventListener('change', async e=>{
   const i=e.target.closest('[data-pm]'); if(!i) return;
@@ -1652,33 +1658,47 @@ function watchTs(){
   tsUnsub = onSnapshot(query(collection(fdb,'timesheet'), where('month','==',$('gMonth').value)), snap=>{ tsDocs={}; for (const d of snap.docs) tsDocs[d.id]=d.data(); renderMonth(); }, ()=>{});
   unsubs.push(()=>tsUnsub&&tsUnsub());
 }
-// ngày công nhập từ file, đổi thành dạng giống một ngày cô tự chấm; ngày cô đã chấm trên trang thì giữ ngày trên trang
-function allDays(){
-  const real=Object.values(gDocs), have=new Set(real.map(d=>(d.email||'').toLowerCase()+'|'+d.date)), out=[...real];
-  for (const t of Object.values(tsDocs)){
-    const m=String(t.email||'').toLowerCase(), byDate={};
-    for (const it of t.items||[]) (byDate[it.d]=byDate[it.d]||[]).push(it);
-    for (const [date, its] of Object.entries(byDate)){
-      if (have.has(m+'|'+date)) continue;
-      const d={email:m, name:staff[m]?.name||t.name||m, center:staff[m]?.center||'', date, month:date.slice(0,7), sessions:[], tasks:[], imp:true};
-      let tn=0, th=0, oh=0; const ot=[];
-      for (const it of its){
-        if (it.k==='test'){ tn++; th+=+it.h||0; continue; }
-        if (it.k==='other'){ oh+=+it.h||0; if (it.n) ot.push(it.n); continue; }
-        const c=it.c&&classes[it.c];
-        d.sessions.push({cid:c?it.c:'__imp_'+impKey(it.n||'lớp'), cname:c?c.name:(it.n||'Lớp'), ccenter:c?(c.center||''):'', h:+it.h||0, kind:it.k==='sub'?'sub':'main', lname:it.l||'', n:null});
-      }
-      if (tn){ d.tasks=['testdv']; d.testN=tn; d.testH=Math.round(th*100)/100; }
-      if (oh){ d.other=true; d.otherH=Math.round(oh*100)/100; d.otherT=[...new Set(ot)].join(', '); }
-      out.push(d);
-    }
+// chấm công của 1 cô theo từng ngày: quản lý sửa (ov) > cô tự chấm trên trang > nhập từ file
+function realItems(d){
+  const out=[];
+  for (const s of d.sessions||[]) out.push({k:s.kind||'main', h:+s.h||0, c:classes[s.cid]?s.cid:'', n:s.cname||'', l:s.lname||'', ...(s.n!=null?{p:s.n}:{})});
+  if (testOf(d)){ const n=+d.testN||0, h=+d.testH||0; if (n) for (let i=0;i<n;i++) out.push({k:'test', h:Math.round(h/n*100)/100, n:'Test đầu vào'}); else if (h) out.push({k:'test', h, n:'Test đầu vào'}); }
+  if (d.other) out.push({k:'other', h:+d.otherH||0, n:d.otherT||'Công việc khác'});
+  return out.map(x=>{ const o={...x}; if (!o.c) delete o.c; if (!o.l) delete o.l; return o; });
+}
+function teacherDays(m){ // {date: {src:'edit'|'real'|'file', items, base}}
+  const real={}; for (const d of Object.values(gDocs)) if ((d.email||'').toLowerCase()===m) real[d.date]=d;
+  const ts=tsDocs[`${m}_${$('gMonth').value}`], ov={}, fl={};
+  for (const it of (ts&&ts.items)||[]) ((it.ov?ov:fl)[it.d]=(it.ov?ov:fl)[it.d]||[]).push(it);
+  const out={};
+  for (const [date,d] of Object.entries(real)) out[date]={src:'real', items:realItems(d), base:d};
+  for (const [date,a] of Object.entries(fl)) if (!out[date]) out[date]={src:'file', items:a};
+  for (const [date,a] of Object.entries(ov)) out[date]={src:'edit', items:a.filter(x=>x.k!=='none'), base:real[date], was:real[date]?'real':fl[date]?'file':''};
+  return out;
+}
+function synthDay(m, date, items, base){
+  const d=Object.assign({email:m, name:staff[m]?.name||m, center:staff[m]?.center||'', note:''}, base?{name:base.name, center:base.center, note:base.note||'', tasks:(base.tasks||[]).filter(t=>t!=='testdv')}:{}, {date, month:date.slice(0,7), sessions:[], imp:true});
+  d.tasks=d.tasks||[]; let tn=0, th=0, oh=0; const ot=[];
+  for (const it of items){
+    if (it.k==='none') continue;
+    if (it.k==='test'){ tn++; th+=+it.h||0; continue; }
+    if (it.k==='other'){ oh+=+it.h||0; if (it.n) ot.push(it.n); continue; }
+    const c=it.c&&classes[it.c];
+    d.sessions.push({cid:c?it.c:'__imp_'+impKey(it.n||'lớp'), cname:c?c.name:(it.n||'Lớp'), ccenter:c?(c.center||''):'', h:+it.h||0, kind:['main','sub','makeup','off'].includes(it.k)?it.k:'main', lname:it.l||'', n:it.p!=null?it.p:null});
   }
+  if (tn){ d.tasks=[...d.tasks,'testdv']; d.testN=tn; d.testH=Math.round(th*100)/100; }
+  if (oh){ d.other=true; d.otherH=Math.round(oh*100)/100; d.otherT=[...new Set(ot)].join(', '); }
+  return d;
+}
+function allDays(){
+  const ms=new Set([...Object.values(gDocs).map(d=>(d.email||'').toLowerCase()), ...Object.values(tsDocs).map(t=>String(t.email||'').toLowerCase())]), out=[];
+  for (const m of ms) for (const [date,x] of Object.entries(teacherDays(m))) out.push(x.src==='real' ? x.base : synthDay(m, date, x.items, x.base));
   return out;
 }
 function tsNote(){
   const el=$('tsNow'); if (!el) return;
-  const n=Object.keys(tsDocs).length, days=allDays().filter(d=>d.imp).length;
-  el.innerHTML = n ? `Tháng ${esc(mLabel($('gMonth').value))} có ${days} ngày công lấy từ file chấm công đã nhập (${n} cô). <button class="mini" id="tsDel" type="button">Bỏ dữ liệu đã nhập của tháng này</button>` : '';
+  let f=0, ed=0; for (const m of new Set(Object.values(tsDocs).map(t=>String(t.email||'').toLowerCase()))) for (const x of Object.values(teacherDays(m))){ if (x.src==='file') f++; if (x.src==='edit') ed++; }
+  el.innerHTML = f||ed ? `Tháng ${esc(mLabel($('gMonth').value))}: ${[f?f+' ngày lấy từ file chấm công':'', ed?ed+' ngày chị đã sửa ở mục Sửa, thêm chấm công':''].filter(Boolean).join(', ')}.${f?' <button class="mini" id="tsDel" type="button">Bỏ dữ liệu từ file của tháng này</button>':''}` : '';
 }
 const tsSerialDate=n=>{ const d=new Date(Date.UTC(1899,11,30)+Math.round(n)*864e5); return `${d.getUTCFullYear()}-${p2(d.getUTCMonth()+1)}-${p2(d.getUTCDate())}`; };
 function tsDate(v){
@@ -1780,7 +1800,7 @@ function renderTs(){
     <small style="color:var(--mut)">Ngày nào cô đã chấm công ngay trên trang thì trang giữ ngày đó, không lấy từ file, nên không bị tính hai lần.</small></div>
   <div class="impc"><h4>Sẽ nhập</h4><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Giáo viên</th><th>Tháng</th><th class="r">Ca dạy</th><th class="r">Giờ dạy</th><th class="r">Ca test</th><th class="r">Giờ việc khác</th></tr></thead><tbody>${sumRows.join('')||'<tr><td colspan="6" class="empty2">Chưa có gì để nhập.</td></tr>'}</tbody></table></div>
     ${tsWarn.length?`<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">${tsWarn.length} chỗ trang đã tự sửa hoặc bỏ qua, chị xem qua</summary><ul class="impw">${tsWarn.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></details>`:''}</div>
-  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px"><button class="btn" id="tsGo" type="button"${nItems?'':' disabled'}>Nhập ${nItems} buổi vào bảng lương</button><span class="msg" id="tsMsg">Nhập lại lần nữa sẽ thay dữ liệu đã nhập của cô và tháng đó, không bị trùng.</span></div>`;
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px"><button class="btn" id="tsGo" type="button"${nItems?'':' disabled'}>Nhập ${nItems} buổi vào bảng lương</button><span class="msg" id="tsMsg">Nhập lại lần nữa sẽ thay dữ liệu từ file của cô và tháng đó, không bị trùng. Những chỗ chị đã sửa tay vẫn giữ nguyên.</span></div>`;
 }
 $('tsFile').addEventListener('change', async e=>{
   const f=e.target.files&&e.target.files[0]; if (!f) return; const fm=$('tsFMsg'); fm.textContent='Đang đọc '+f.name+'…';
@@ -1803,15 +1823,97 @@ $('tsOut').addEventListener('click', async e=>{
   go.disabled=true; msg.textContent='Đang nhập…';
   try{
     for (const [m,o] of Object.entries(items)) for (const [mo,a] of Object.entries(o)){
-      await setDoc(doc(fdb,'timesheet',`${m}_${mo}`), {email:m, name:staff[m]?.name||m, month:mo, items:a, at:new Date().toISOString(), by:myMail()}); ok++; n+=a.length; }
+      const id=`${m}_${mo}`; let cur=tsDocs[id]; if (!cur){ const sn=await getDoc(doc(fdb,'timesheet',id)); cur=sn.exists()?sn.data():null; }
+      const keep=((cur&&cur.items)||[]).filter(i=>i.ov);
+      await setDoc(doc(fdb,'timesheet',id), {email:m, name:staff[m]?.name||m, month:mo, items:[...a, ...keep], at:new Date().toISOString(), by:myMail()}); ok++; n+=a.length; }
     msg.innerHTML=`<span class="impok">Đã nhập ${n} buổi ✓</span> Chọn tháng ở thanh phía trên để xem bảng lương.`;
   }catch(err){ msg.textContent=`Đã nhập ${n} buổi, dừng giữa chừng (${err.code||'lỗi'}). Nếu báo thiếu quyền, chị kiểm tra đã dán quy tắc Firestore mới chưa.`; }
   go.disabled=false; });
 $('payPanel').addEventListener('click', async e=>{
   if (!e.target.closest('#tsDel')) return; const mo=$('gMonth').value;
-  if (!confirm(`Bỏ toàn bộ chấm công đã nhập từ file của tháng ${mLabel(mo)}? Ngày cô tự chấm trên trang không bị ảnh hưởng.`)) return;
-  try{ for (const id of Object.keys(tsDocs)) await deleteDoc(doc(fdb,'timesheet',id)); $('pMsg').textContent='Đã bỏ dữ liệu nhập của tháng này.'; }
+  if (!confirm(`Bỏ chấm công đã nhập từ file của tháng ${mLabel(mo)}? Ngày cô tự chấm và những chỗ chị đã sửa vẫn giữ nguyên.`)) return;
+  try{ for (const [id,t] of Object.entries(tsDocs)){ const keep=(t.items||[]).filter(i=>i.ov); if (keep.length) await setDoc(doc(fdb,'timesheet',id), Object.assign({}, t, {items:keep, at:new Date().toISOString(), by:myMail()})); else await deleteDoc(doc(fdb,'timesheet',id)); } $('pMsg').textContent='Đã bỏ dữ liệu nhập của tháng này.'; }
   catch(err){ $('pMsg').textContent='Không bỏ được ('+(err.code||'lỗi')+').'; } });
+
+/* ---------- quản lý: sửa, thêm chấm công ---------- */
+let teSel='', teEdit=null; // teEdit: {date, idx} | {add:true}
+const EK=[['main','Dạy chính'],['sub','Dạy thay'],['makeup','Học bù'],['off','Lớp nghỉ (không tính)'],['test','Test đầu vào'],['other','Việc khác']];
+const ESRC={real:'Cô tự chấm', file:'Từ file', edit:'Quản lý sửa'};
+function teList(){ const set=new Set([...(access.teachers||[]).map(x=>String(x).toLowerCase()), ...allDays().map(d=>(d.email||'').toLowerCase())]); return [...set].filter(Boolean).sort((a,b)=>String(staff[a]?.name||a).localeCompare(String(staff[b]?.name||b))); }
+function teForm(it, date){
+  const mo=$('gMonth').value, [y,mm]=mo.split('-').map(Number), last=new Date(y,mm,0).getDate();
+  const cls=Object.values(classes).sort((a,b)=>String(a.name).localeCompare(String(b.name))), hit=it.c&&classes[it.c]?it.c:'';
+  return `<tr class="tsed"><td><input type="date" data-ef="d" value="${esc(date)}" min="${mo}-01" max="${mo}-${p2(last)}" aria-label="Ngày"></td>
+    <td><select data-ef="c" aria-label="Lớp"><option value="">Khác (gõ tên ở ô dưới)</option>${cls.map(c=>`<option value="${esc(c.id)}"${hit===c.id?' selected':''}>${esc(c.name)}${c.center?' · '+esc(c.center):''}</option>`).join('')}</select>
+      <input data-ef="n" value="${esc(hit?'':it.n||'')}" placeholder="Tên lớp hoặc công việc" aria-label="Tên lớp hoặc công việc"${hit?' hidden':''}></td>
+    <td><select data-ef="k" aria-label="Loại">${EK.map(([k,l])=>`<option value="${k}"${(it.k||'main')===k?' selected':''}>${l}</option>`).join('')}</select></td>
+    <td><input type="number" data-ef="h" value="${it.h!=null?esc(it.h):'1.5'}" min="0" max="12" step="0.25" inputmode="decimal" aria-label="Số giờ" style="width:80px"></td>
+    <td><input data-ef="l" value="${esc(it.l||'')}" placeholder="Bài, ghi chú" aria-label="Bài hoặc ghi chú"></td>
+    <td colspan="2" style="white-space:nowrap"><button class="mini" type="button" data-esave>Lưu</button> <button class="mini" type="button" data-ecancel>Huỷ</button></td></tr>`;
+}
+function renderTe(){
+  const box=$('teOut'); if (!box) return;
+  const L=teList(); if (!teSel || !L.includes(teSel)) teSel=L[0]||'';
+  $('teSel').innerHTML=L.map(m=>`<option value="${esc(m)}"${m===teSel?' selected':''}>${esc(staff[m]?.name||m)}</option>`).join('');
+  if (box.contains(document.activeElement) && teEdit) return;
+  if (!teSel){ box.innerHTML='<p class="empty2">Chưa có giáo viên.</p>'; return; }
+  const days=teacherDays(teSel), dates=Object.keys(days).sort(), mo=$('gMonth').value;
+  const rows=[]; let ca=0, hrs=0;
+  for (const date of dates){ const x=days[date];
+    if (!x.items.length && x.src==='edit') rows.push(`<tr><td>${esc(vnDate(date))}</td><td colspan="4" style="color:var(--mut)">Đã xoá hết buổi của ngày này</td><td><small>${ESRC.edit}</small></td><td><button class="mini" type="button" data-eundo="${esc(date)}">Bỏ sửa</button></td></tr>`);
+    x.items.forEach((it,i)=>{
+      if (teEdit && teEdit.date===date && teEdit.idx===i){ rows.push(teForm(it, date)); return; }
+      if (['main','sub','makeup'].includes(it.k)){ ca++; hrs+=+it.h||0; }
+      const nm=it.c&&classes[it.c]?classes[it.c].name:(it.n||'—');
+      rows.push(`<tr><td>${esc(vnDate(date))}</td><td>${esc(nm)}</td><td>${esc((EK.find(e=>e[0]===it.k)||[,it.k])[1])}</td><td class="r">${fmtH(+it.h||0)}</td><td><small>${esc(it.l||'')}</small></td><td><small${x.src==='edit'?' style="color:#C2570C;font-weight:700"':''}>${ESRC[x.src]}</small></td>
+        <td style="white-space:nowrap"><button class="mini" type="button" data-eedit="${esc(date)}|${i}">Sửa</button> <button class="mini" type="button" data-edel="${esc(date)}|${i}">Xoá</button>${x.src==='edit'&&i===0?` <button class="mini" type="button" data-eundo="${esc(date)}" title="Trả ngày này về như ${x.was==='real'?'cô tự chấm':x.was==='file'?'trong file':'chưa có gì'}">Bỏ sửa</button>`:''}</td></tr>`); });
+  }
+  if (teEdit && teEdit.add){ const today=new Date(), td=`${today.getFullYear()}-${p2(today.getMonth()+1)}-${p2(today.getDate())}`; rows.push(teForm({k:'main', h:1.5}, td.startsWith(mo)?td:mo+'-01')); }
+  box.innerHTML = `<p class="hint" style="margin:0 0 8px">Tháng ${esc(mLabel(mo))}: ${ca} ca dạy, ${fmtH(hrs)} giờ dạy. Chị sửa ở đây thì chỉ bảng lương và báo cáo tháng thay đổi; điểm danh học sinh của cô giữ nguyên.</p>
+    <div style="overflow-x:auto"><table class="tbl teTbl"><thead><tr><th>Ngày</th><th>Lớp, công việc</th><th>Loại</th><th class="r">Giờ</th><th>Bài, ghi chú</th><th>Nguồn</th><th></th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="7" class="empty2">Tháng này cô chưa có buổi nào.</td></tr>'}</tbody></table></div>
+    <div class="mtools" style="margin-top:10px"><button class="btn sec" type="button" data-eadd${teEdit&&teEdit.add?' disabled':''}>+ Thêm buổi</button><span class="msg" id="teMsg"></span></div>`;
+}
+async function teWrite(m, date, list){ // ghi đè chấm công 1 ngày (quản lý sửa)
+  const mo=date.slice(0,7), id=`${m}_${mo}`; let cur=tsDocs[id];
+  if (!cur && mo!==$('gMonth').value){ const sn=await getDoc(doc(fdb,'timesheet',id)); cur=sn.exists()?sn.data():null; }
+  const keep=((cur&&cur.items)||[]).filter(i=>!(i.ov && i.d===date));
+  const add=list===null ? [] : list.length ? list.map(x=>{ const o={...x, d:date, ov:true}; delete o.src; return o; }) : [{d:date, k:'none', ov:true}];
+  const items=[...keep, ...add].sort((a,b)=>String(a.d+(a.s||'')).localeCompare(String(b.d+(b.s||''))));
+  const body={email:m, name:staff[m]?.name||(cur&&cur.name)||m, month:mo, items, at:new Date().toISOString(), by:myMail()};
+  if (!items.length) await deleteDoc(doc(fdb,'timesheet',id)); else await setDoc(doc(fdb,'timesheet',id), body);
+}
+function teRead(){
+  const tr=$('teOut').querySelector('.tsed'), v=f=>tr.querySelector(`[data-ef="${f}"]`).value.trim();
+  const date=v('d'), c=v('c'), k=v('k'), h=Math.round((+v('h').replace(',','.')||0)*100)/100;
+  if (!date || !date.startsWith($('gMonth').value)) return {err:'Chị chọn ngày trong tháng đang xem.'};
+  if (!c && !v('n') && !['test','other'].includes(k)) return {err:'Chị chọn lớp hoặc gõ tên lớp.'};
+  if (h<0 || h>12) return {err:'Số giờ phải từ 0 đến 12.'};
+  const it={k, h, n: c?(classes[c]?.name||''):(v('n')||(k==='test'?'Test đầu vào':k==='other'?'Công việc khác':''))}; if (c) it.c=c; if (v('l')) it.l=v('l').slice(0,120);
+  return {date, it};
+}
+$('teSel').addEventListener('change', e=>{ teSel=e.target.value; teEdit=null; renderTe(); });
+$('teOut').addEventListener('change', e=>{ const s=e.target.closest('[data-ef="c"]'); if (s) s.parentElement.querySelector('[data-ef="n"]').hidden=!!s.value; });
+$('teOut').addEventListener('click', async e=>{
+  const b=e.target.closest('button'); if (!b) return; const msg=$('teMsg'), m=teSel, days=teacherDays(m);
+  const at=v=>{ const [d,i]=v.split('|'); return {date:d, idx:+i}; };
+  try{
+    if (b.matches('[data-eadd]')){ teEdit={add:true}; renderTe(); return; }
+    if (b.matches('[data-ecancel]')){ teEdit=null; renderTe(); return; }
+    if (b.matches('[data-eedit]')){ teEdit=at(b.dataset.eedit); renderTe(); return; }
+    if (b.matches('[data-eundo]')){ const d=b.dataset.eundo; if (!confirm(`Bỏ phần chị đã sửa ngày ${vnDate(d)}? Ngày này sẽ trở về như trước khi sửa.`)) return; msg.textContent='Đang lưu…'; await teWrite(m, d, null); teEdit=null; renderTe(); return; }
+    if (b.matches('[data-edel]')){ const {date,idx}=at(b.dataset.edel), x=days[date]; if (!x) return; const it=x.items[idx];
+      if (!confirm(`Xoá buổi ${it.c&&classes[it.c]?classes[it.c].name:(it.n||'')} ngày ${vnDate(date)} khỏi chấm công của ${staff[m]?.name||m}?`)) return;
+      msg.textContent='Đang lưu…'; await teWrite(m, date, x.items.filter((_,i)=>i!==idx)); return; }
+    if (b.matches('[data-esave]')){ const r=teRead(); if (r.err){ msg.textContent=r.err; return; }
+      b.disabled=true; msg.textContent='Đang lưu…';
+      if (teEdit.add){ await teWrite(m, r.date, [...((days[r.date]||{}).items||[]), r.it]); }
+      else { const {date,idx}=teEdit, old=days[date].items, keep=Object.fromEntries(['p','s','e'].filter(k=>old[idx][k]!=null).map(k=>[k,old[idx][k]]));
+        if (r.date===date) await teWrite(m, date, old.map((x,i)=>i===idx?{...keep, ...r.it}:x));
+        else { await teWrite(m, date, old.filter((_,i)=>i!==idx)); await teWrite(m, r.date, [...((days[r.date]||{}).items||[]), {...keep, ...r.it}]); } }
+      teEdit=null; renderTe(); }
+  }catch(err){ msg.textContent='Không lưu được ('+(err.code||'lỗi')+'). Nếu báo thiếu quyền, chị kiểm tra đã dán quy tắc Firestore mới chưa.'; b.disabled=false; }
+});
+$('pTable').addEventListener('click', e=>{ const b=e.target.closest('[data-pe]'); if (!b) return; teSel=b.dataset.pe; teEdit=null; renderTe(); $('tePanel').scrollIntoView({behavior:'smooth'}); });
 
 new ResizeObserver(()=>{ for (const id of ['gRep','dRep']) fitBox($(id).parentElement); }).observe(document.body);
 

@@ -60,6 +60,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 <style>
 /* ---------- app shell: sidebar + page bar ---------- */
 .subOff{display:none!important}
+.imphow{margin:0 0 12px;padding-left:22px;color:var(--mut);font-size:15px;line-height:1.7}
+.impc{border:1.5px solid #f0e7d7;border-radius:16px;padding:14px 16px;margin-top:12px;background:#fff}
+.impc h4{margin:0 0 4px;font-size:17px}.impc .fl{margin-top:8px}.impc .fl input,.impc .fl select{flex:1;min-width:0;min-height:42px;border:1.5px solid #ece2cf;border-radius:12px;padding:6px 12px;background:#fff;font-size:15px}
+.impw{color:#B8590B;font-size:14px;margin:6px 0 0}.impw li{margin:2px 0}
+.impok{color:var(--g);font-weight:700}
 :root{--pbh:70px;--r1:88px}
 body{background:radial-gradient(900px 520px at 105% -8%,rgba(0,147,70,.08),transparent 70%),radial-gradient(760px 420px at -8% 108%,rgba(245,140,35,.06),transparent 70%),var(--bg);background-attachment:fixed}
 .pbar{display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap;min-height:var(--pbh);padding:12px max(3vw,16px);background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
@@ -604,6 +609,13 @@ label.f input:focus,label.f select:focus,textarea:focus,.search:focus{border-col
       <div class="ph"><span class="ic" style="background:#C2570C">勤</span><div><h2>Chuyên cần học sinh</h2><small>Mỗi em đã học bao nhiêu buổi, nghỉ những buổi nào</small></div></div>
       <div class="mtools"><select id="aClass" aria-label="Chọn lớp"><option value="">Chọn lớp…</option></select><select id="aMonth" aria-label="Khoảng thời gian"><option value="">Cả khóa</option></select><span class="msg" id="aMsg"></span></div>
       <div style="overflow-x:auto" id="aOut"><p class="empty2">Chọn một lớp để xem.</p></div>
+    </div>
+    <div class="panel" id="impPanel" data-sub="cc" hidden>
+      <div class="ph"><span class="ic" style="background:#C2570C">入</span><div><h2>Nhập điểm danh từ Google Sheets</h2><small>Đưa điểm danh cũ trong file Excel/Google Sheets vào trang</small></div></div>
+      <ol class="imphow"><li>Mở file điểm danh, chọn tab của một cô.</li><li>Bấm <b>Ctrl+A</b> rồi <b>Ctrl+C</b> (máy Mac: ⌘A, ⌘C).</li><li>Bấm vào ô bên dưới, bấm <b>Ctrl+V</b>, rồi bấm <b>Đọc dữ liệu</b>.</li></ol>
+      <textarea id="impTxt" aria-label="Dán dữ liệu điểm danh" placeholder="Dán cả tab điểm danh vào đây…" style="min-height:110px;width:100%"></textarea>
+      <div class="mtools" style="margin-top:10px"><select id="impT" aria-label="Giáo viên dạy"><option value="">Giáo viên dạy (không bắt buộc)</option></select><button class="btn sec" id="impRead" type="button">Đọc dữ liệu</button></div>
+      <div id="impOut"></div>
     </div>
   </section>
 </main>
@@ -1313,6 +1325,16 @@ $('cList').addEventListener('click', async e=>{
 });
 
 /* ---------- quản lý: chuyên cần học sinh ---------- */
+const HC={X:'Có mặt',M:'Đi muộn',B:'Có mặt, chưa làm BTVN',P:'Nghỉ có phép',K:'Nghỉ không phép'};
+// trạng thái 1 em trong 1 buổi: 'on' | 'off' | 'wait' (cô chưa tích) | null (không tính: chưa vào lớp, học thử, để trống)
+function ST(s,n){ if (s.hist){ const c=(s.codes||{})[n]; return (c==='X'||c==='M'||c==='B')?'on':(c==='P'||c==='K')?'off':null; }
+  return !Array.isArray(s.present)?'wait':s.present.includes(n)?'on':'off'; }
+function stLabel(s,n){ const t=ST(s,n); if (s.hist && t) return HC[(s.codes||{})[n]]; return t==='wait'?'Cô chưa tích':t==='on'?'Có mặt':t==='off'?'Nghỉ':'—'; }
+function attAll(cid){ const c=classes[cid]||{}, all=[];
+  for (const d of Object.values(aDocs||{})) for (const s of d.sessions||[]) if (s.cid===cid && taught(s)) all.push(Object.assign({date:d.date, tname:d.name}, s));
+  const have=new Set(all.map(s=>s.date));
+  for (const h of (Array.isArray(c.hist)?c.hist:[])) if (h && h.date && !have.has(h.date)) all.push({date:h.date, hist:true, codes:h.st||{}, present:Object.keys(h.st||{}).filter(n=>['X','M','B'].includes(h.st[n])), lname:h.no?'Buổi '+h.no:'', tname:c.histT||'', kind:'main'});
+  all.sort((a,b)=>String(a.date).localeCompare(String(b.date))); all.forEach((s,i)=>s.no=i+1); return all; }
 let aDocs = null, aUnsub = null, aStu = null;
 function startAtt(){
   if (aUnsub) return;
@@ -1325,37 +1347,34 @@ function renderAtt(){
   if (!cid){ out.innerHTML='<p class="empty2">Chọn một lớp để xem.</p>'; return; }
   if (!aDocs){ out.innerHTML='<p class="empty2">Đang tải…</p>'; startAtt(); return; }
   const c=classes[cid]||{}, SV=studentsOf(c), J=c.joins||{};
-  const all=[];
-  for (const d of Object.values(aDocs)) for (const s of d.sessions||[]) if (s.cid===cid && taught(s)) all.push(Object.assign({date:d.date, tname:d.name}, s));
-  all.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-  all.forEach((s,i)=>s.no=i+1);
+  const all=attAll(cid);
   const ms=[...new Set(all.map(s=>String(s.date).slice(0,7)))].sort().reverse();
   { const sel=$('aMonth'), mv=sel.value; sel.innerHTML='<option value="">Cả khóa</option>'+ms.map(m=>`<option value="${m}"${m===mv?' selected':''}>Tháng ${esc(mLabel(m))}</option>`).join(''); }
   const m=$('aMonth').value, ss=all.filter(s=>!m || String(s.date).startsWith(m));
   if (!SV.length){ out.innerHTML='<p class="empty2">Lớp này chưa có danh sách học sinh. Bấm "Sửa" ở lớp trong mục Lớp học rồi nhập vào ô "Danh sách học sinh".</p>'; return; }
-  const rec=ss.filter(s=>Array.isArray(s.present)), noRec=ss.length-rec.length;
-  const names=[...SV, ...[...new Set(rec.flatMap(s=>s.present))].filter(n=>!SV.includes(n))];
+  const rec=ss.filter(s=>s.hist||Array.isArray(s.present)), noRec=ss.length-rec.length;
+  const names=[...SV, ...[...new Set(rec.flatMap(s=>s.hist?Object.keys(s.codes||{}):s.present))].filter(n=>!SV.includes(n))];
   if (aStu && names.includes(aStu)) return renderStu(out, c, aStu, all, ss, SV.includes(aStu), m);
   aStu = null;
   const tag=s=>`${String(s.date).slice(8,10)}/${String(s.date).slice(5,7)}${s.lname?' ('+s.lname+')':''}`;
   const bar=p=>`<span class="abar"><i style="width:${p}%;background:${p>=90?'var(--g)':p>=75?'#E0A100':'#c0392b'}"></i></span>`;
-  const rows=names.map(n=>{ const mine=rec.filter(s=>!J[n] || s.date>=J[n]), off=mine.filter(s=>!s.present.includes(n)), on=mine.length-off.length, p=mine.length?Math.round(on*100/mine.length):0;
+  const rows=names.map(n=>{ const mine=rec.filter(s=>(!J[n] || s.date>=J[n]) && ['on','off'].includes(ST(s,n))), off=mine.filter(s=>ST(s,n)==='off'), on=mine.length-off.length, p=mine.length?Math.round(on*100/mine.length):0;
     return `<tr class="click" data-stu="${esc(n)}" tabindex="0" title="Bấm để xem chi tiết"><td><b>${esc(n)}</b>${J[n]?`<br><small style="color:var(--mut)">vào lớp ${esc(vnDate(J[n]))}</small>`:''}${SV.includes(n)?'':'<br><small style="color:var(--mut)">không còn trong danh sách lớp</small>'}</td><td class="r">${on}</td><td class="r"${off.length?' style="color:#c0392b;font-weight:700"':''}>${off.length}</td><td><span class="apct">${bar(p)}<b>${mine.length?p+'%':'—'}</b></span></td><td>${off.length?esc(off.map(tag).join(', ')):'—'}</td><td class="r achev" aria-hidden="true">›</td></tr>`; }).join('');
   out.innerHTML = `<p class="hint" style="margin:0 0 8px">${rec.length} buổi đã tích học sinh${noRec?` · <b style="color:#B8590B">${noRec} buổi cô chưa tích học sinh nên chưa tính vào bảng</b>`:''}${rec.length?' · Bấm vào tên một em để xem chi tiết'+(isMgr?', đặt ngày vào lớp':'')+' và xuất PDF':''}</p>`
     + (rec.length ? `<table class="tbl"><thead><tr><th>Học sinh</th><th class="r">Có mặt</th><th class="r">Nghỉ</th><th>Tỉ lệ đi học</th><th>Buổi nghỉ</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="empty2">Chưa có buổi nào được tích học sinh.</p>');
 }
 function stuData(c, n, all, ss){
-  const J=(c.joins||{})[n]||'', mine=ss.filter(s=>!J || s.date>=J), rec=mine.filter(s=>Array.isArray(s.present));
-  const on=rec.filter(s=>s.present.includes(n)).length, off=rec.length-on, p=rec.length?Math.round(on*100/rec.length):0;
-  const first=all.find(s=>!J || s.date>=J), lastCls=all[all.length-1], lastOn=[...all].reverse().find(s=>Array.isArray(s.present)&&s.present.includes(n)&&(!J||s.date>=J));
-  const firstSeen=all.find(s=>Array.isArray(s.present)&&s.present.includes(n));
+  const J=(c.joins||{})[n]||'', mine=ss.filter(s=>(!J || s.date>=J) && ST(s,n)!==null), rec=mine.filter(s=>['on','off'].includes(ST(s,n)));
+  const on=rec.filter(s=>ST(s,n)==='on').length, off=rec.length-on, p=rec.length?Math.round(on*100/rec.length):0;
+  const first=all.find(s=>(!J || s.date>=J) && ST(s,n)!==null), lastCls=all[all.length-1], lastOn=[...all].reverse().find(s=>ST(s,n)==='on'&&(!J||s.date>=J));
+  const firstSeen=all.find(s=>ST(s,n)==='on');
   return {J, mine, rec, on, off, p, first, lastCls, lastOn, firstSeen, noRec:mine.length-rec.length};
 }
 const sesLbl = s => s ? `${s.lname||'Buổi '+s.no} · ${vnDate(s.date)}` : '—';
 function renderStu(out, c, n, all, ss, inList, m){
   const D=stuData(c, n, all, ss), col=D.p>=90?'var(--g)':D.p>=75?'#E0A100':'#c0392b';
-  const st=s=>!Array.isArray(s.present)?'<span class="ast wait">Cô chưa tích</span>':s.present.includes(n)?'<span class="ast ok">Có mặt</span>':'<span class="ast no">Nghỉ</span>';
-  const dots=D.mine.map(s=>`<i class="${!Array.isArray(s.present)?'wait':s.present.includes(n)?'ok':'no'}" title="${esc(vnDate(s.date)+(s.lname?' · '+s.lname:''))}"></i>`).join('');
+  const st=s=>{ const t=ST(s,n); return `<span class="ast ${t==='on'?'ok':t==='off'?'no':'wait'}">${esc(stLabel(s,n))}</span>`; };
+  const dots=D.mine.map(s=>`<i class="${({on:'ok',off:'no'})[ST(s,n)]||'wait'}" title="${esc(vnDate(s.date)+(s.lname?' · '+s.lname:''))}"></i>`).join('');
   const opts=`<option value="">Từ buổi đầu tiên của lớp</option>`+all.map(s=>`<option value="${esc(s.date)}"${s.date===D.J?' selected':''}>${esc(sesLbl(s))}</option>`).join('')+(D.J&&!all.some(s=>s.date===D.J)?`<option value="${esc(D.J)}" selected>${esc(vnDate(D.J))}</option>`:'');
   out.innerHTML = `<div class="stubar"><button class="mini aback" type="button" data-aback>‹ Cả lớp</button><span class="msg" data-pmsg style="margin-left:auto"></span><button class="btn" type="button" data-spdf>Xuất PDF gửi phụ huynh</button></div>
   <div class="astu"><div class="av" aria-hidden="true">${esc(String(n).trim().split(/\s+/).pop().charAt(0).toUpperCase())}</div><div><h3>${esc(n)}</h3><small>${esc(c.name||'')}${c.center?' · '+esc(c.center):''} · ${m?'Tháng '+esc(mLabel(m)):'Cả khóa'}${inList?'':' · không còn trong danh sách lớp'}</small></div></div>
@@ -1367,7 +1386,7 @@ function renderStu(out, c, n, all, ss, inList, m){
   <div class="mpw" data-spw hidden><div class="mpb"><div class="mrep" data-srep></div></div></div>`;
 }
 function stuReportHtml(c, n, D, m){
-  const st=s=>!Array.isArray(s.present)?'<span style="color:#9ca3af">Chưa điểm danh</span>':s.present.includes(n)?'<b style="color:#009346">Có mặt</b>':'<b style="color:#c0392b">Nghỉ</b>';
+  const st=s=>{ const t=ST(s,n); return t==='on'?`<b style="color:#009346">${esc(stLabel(s,n))}</b>`:t==='off'?`<b style="color:#c0392b">${esc(stLabel(s,n))}</b>`:'<span style="color:#9ca3af">Chưa điểm danh</span>'; };
   const today=new Date(), td=`${String(today.getDate()).padStart(2,'0')}/${String(today.getMonth()+1).padStart(2,'0')}/${today.getFullYear()}`;
   return `<div class="hdr"><div style="display:flex;align-items:center;gap:10px"><img src="${LOGO}" alt=""><span style="font-size:24px;font-weight:700;color:#009346">Turtle Learn</span></div><div><h1>BÁO CÁO CHUYÊN CẦN</h1><div class="sub">ATTENDANCE REPORT</div></div></div>
   <div class="info"><div><div class="k">Học sinh</div><div class="v">${esc(n)}</div></div><div><div class="k">Lớp</div><div class="v">${esc(c.name||'—')}</div></div><div><div class="k">Cơ sở</div><div class="v">${esc(c.center||'—')}</div></div></div>
@@ -1392,8 +1411,7 @@ async function saveJoin(v){
 }
 async function stuPdf(){
   const cid=$('aClass').value, c=classes[cid]||{}, n=aStu, m=$('aMonth').value; if (!n) return;
-  const all=[]; for (const d of Object.values(aDocs||{})) for (const s of d.sessions||[]) if (s.cid===cid && taught(s)) all.push(Object.assign({date:d.date, tname:d.name}, s));
-  all.sort((a,b)=>String(a.date).localeCompare(String(b.date))); all.forEach((s,i)=>s.no=i+1);
+  const all=attAll(cid);
   const D=stuData(c, n, all, all.filter(s=>!m || String(s.date).startsWith(m)));
   const pw=$('aOut').querySelector('[data-spw]'), rep=$('aOut').querySelector('[data-srep]'), msg=$('aOut').querySelector('[data-pmsg]');
   rep.innerHTML=stuReportHtml(c, n, D, m); pw.hidden=false; fitBox(rep.parentElement);
@@ -1409,6 +1427,89 @@ $('aOut').addEventListener('click', e=>{
 $('aOut').addEventListener('keydown', e=>{ const r=e.target.closest('[data-stu]'); if (r && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); r.click(); } });
 $('aClass').addEventListener('change', ()=>{ $('aMonth').value=''; aStu=null; renderAtt(); });
 $('aMonth').addEventListener('change', renderAtt);
+/* ---------- quản lý: nhập điểm danh từ Google Sheets ---------- */
+function parseTSV(t){ const rows=[]; let row=[], cell='', q=false, i=0; t=String(t||'').replace(/\r\n?/g,'\n');
+  while (i<t.length){ const ch=t[i];
+    if (q){ if (ch==='"'){ if (t[i+1]==='"'){ cell+='"'; i+=2; continue; } q=false; i++; continue; } cell+=ch; i++; continue; }
+    if (ch==='"' && cell===''){ q=true; i++; continue; }
+    if (ch==='\t'){ row.push(cell); cell=''; i++; continue; }
+    if (ch==='\n'){ row.push(cell); rows.push(row); row=[]; cell=''; i++; continue; }
+    cell+=ch; i++; }
+  if (cell!==''||row.length){ row.push(cell); rows.push(row); } return rows; }
+const IMC={'X':'X','M':'M','P':'P','K':'K','T':'T','X-BTVN':'B','XBTVN':'B','X - BTVN':'B','BTVN':'B'};
+function impDate(t){ const m=String(t||'').trim().match(/^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?$/); if (!m) return null;
+  const d=+m[1], mo=+m[2]; if (!d||!mo||d>31||mo>12) return null; let y=m[3]?+m[3]:0; if (y && y<100) y+=2000;
+  if (!y){ const now=new Date(); y=now.getFullYear(); if (new Date(y,mo-1,d) > new Date(now.getTime()+7*864e5)) y--; }
+  return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
+function parseAtt(txt){
+  const R=parseTSV(txt), blocks=[]; let cur=null;
+  const cell=(r,i)=>String((R[r]||[])[i]||'').trim();
+  for (let r=0;r<R.length;r++){
+    if (/^lớp$/i.test(cell(r,0)) && /họ và tên/i.test(cell(r,2))){
+      const bi=R[r].findIndex(x=>/^buổi/i.test(String(x).trim())), base=bi>=0?bi+1:10;
+      const dr=(R[r+1]||[]).findIndex(x=>/^ngày$/i.test(String(x).trim()))>=0 ? r+1 : -1;
+      cur={name:'', note:'', base, nos:[], dates:[], studs:[], warn:[]}; blocks.push(cur);
+      for (let k=base;k<(R[r]||[]).length;k++){ const no=cell(r,k); if (!no) continue; cur.nos.push({k, no, date: dr>=0?impDate(cell(dr,k)):null, raw: dr>=0?cell(dr,k):''}); }
+      if (dr>=0) r=dr; continue; }
+    if (!cur) continue;
+    const row=R[r]||[]; if (!row.some(x=>String(x).trim())){ continue; }
+    const cl=cell(r,0); if (cl && !cur.name){ const ls=cl.split('\n').map(x=>x.trim()).filter(Boolean); cur.name=ls[0]||''; cur.note=ls.slice(1).join(' '); }
+    const nm=cell(r,2).replace(/\s+/g,' '); const codes={};
+    for (const s of cur.nos){ const v=cell(r,s.k).toUpperCase().replace(/\s+/g,' '); if (!v) continue; const c=IMC[v]||IMC[v.replace(/\s/g,'')]; if (c) codes[s.no]=c; else cur.warn.push(`${nm||'Dòng '+(r+1)}: buổi ${s.no} ghi "${cell(r,s.k)}", không hiểu nên bỏ qua`); }
+    if (!nm){ if (Object.keys(codes).length) cur.warn.push(`Dòng ${r+1} có điểm danh nhưng chưa có tên học sinh, đã bỏ qua`); continue; }
+    cur.studs.push({name:nm, note:cell(r,8), codes}); }
+  for (const b of blocks){
+    const used=new Set(b.studs.flatMap(s=>Object.keys(s.codes))); let prev='';
+    b.sess=b.nos.filter(s=>used.has(s.no)).map(s=>{ if (!s.date) b.warn.push(`Buổi ${s.no} có điểm danh nhưng ${s.raw?`ngày "${s.raw}" không đọc được`:'chưa ghi ngày'}, đã bỏ qua`);
+      else { if (prev && s.date<prev) b.warn.push(`Buổi ${s.no} ghi ngày ${vnDate(s.date)}, sớm hơn buổi trước (${vnDate(prev)}). Chị xem lại ngày trong file`); prev=s.date; } return s; }).filter(s=>s.date);
+    const seen={}; for (const s of b.sess){ if (seen[s.date]) b.warn.push(`Buổi ${seen[s.date]} và buổi ${s.no} cùng ngày ${vnDate(s.date)}`); else seen[s.date]=s.no; }
+  }
+  return blocks.filter(b=>b.name && b.studs.length); }
+let impBlocks=[];
+const impKey=t=>fold(t).replace(/\(.*?\)/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
+function impGuessCenter(name){ const g=String(name).replace(/\(.*?\)/g,' ').replace(/^\s*TTL\s+/i,'').replace(/\b\d{3,}\b/g,' ').replace(/\s+/g,' ').trim();
+  const cs=[...new Set([...Object.values(classes).map(c=>c.center), ...Object.values(staff).map(p=>p.center)].filter(Boolean))];
+  return cs.find(c=>fold(c).includes(fold(g)) && g) || g; }
+function fillImpT(){ const sel=$('impT'); if (!sel) return; const v=sel.value; const ts=staffEmails();
+  sel.innerHTML='<option value="">Giáo viên dạy (không bắt buộc)</option>'+ts.map(m=>`<option value="${esc(m)}"${m===v?' selected':''}>${esc(staff[m]?.name||m)}</option>`).join(''); }
+function renderImp(){
+  const out=$('impOut'); if (!impBlocks.length){ out.innerHTML='<p class="empty2">Không tìm thấy bảng điểm danh. Chị kiểm tra đã dán cả tab (có dòng tiêu đề "Lớp · STT · Họ và tên · … · Buổi").</p>'; return; }
+  const cls=Object.values(classes).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  out.innerHTML = impBlocks.map((b,i)=>{ const k=impKey(b.name), hit=cls.find(c=>impKey(c.name)===k) || cls.find(c=>impKey(c.name).includes(k)||k.includes(impKey(c.name)));
+    const cnt=b.studs.reduce((a,s)=>{ for (const c of Object.values(s.codes)) a[c]=(a[c]||0)+1; return a; },{});
+    return `<div class="impc" data-ib="${i}"><h4>${esc(b.name)}${b.note?` <small style="color:var(--mut);font-weight:600">${esc(b.note)}</small>`:''}</h4>
+    <small style="color:var(--mut)">${b.studs.length} học sinh · ${b.sess.length} buổi${b.sess.length?` (${esc(vnDate(b.sess[0].date))} → ${esc(vnDate(b.sess[b.sess.length-1].date))})`:''} · ${cnt.X||0} có mặt, ${cnt.M||0} đi muộn, ${cnt.B||0} chưa làm BTVN, ${cnt.P||0} nghỉ có phép, ${cnt.K||0} nghỉ không phép${cnt.T?`, ${cnt.T} học thử (không tính)`:''}</small>
+    <div style="font-size:14px;margin-top:6px">${b.studs.map(s=>esc(s.name)+(s.note?` <span style="color:var(--mut)">(${esc(s.note)})</span>`:'')).join(' · ')}</div>
+    <div class="fl"><span>Đưa vào lớp</span><select data-icls aria-label="Đưa vào lớp"><option value="">+ Tạo lớp mới "${esc(b.name)}"</option>${cls.map(c=>`<option value="${esc(c.id)}"${hit&&hit.id===c.id?' selected':''}>${esc(c.name)}${c.center?' · '+esc(c.center):''}</option>`).join('')}</select></div>
+    <div class="fl" data-icw${hit?' hidden':''}><span>Cơ sở</span><input data-icen list="centers" value="${esc(impGuessCenter(b.name))}" aria-label="Cơ sở của lớp mới"></div>
+    ${b.warn.length?`<ul class="impw">${b.warn.slice(0,8).map(w=>`<li>${esc(w)}</li>`).join('')}${b.warn.length>8?`<li>… và ${b.warn.length-8} chỗ khác</li>`:''}</ul>`:''}
+    </div>`; }).join('') + `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px"><button class="btn" id="impGo" type="button">Nhập ${impBlocks.length} lớp vào trang</button><span class="msg" id="impMsg">Nhập lại lần nữa sẽ thay điểm danh cũ của lớp đó, không bị trùng.</span></div>`;
+}
+$('impRead').addEventListener('click', ()=>{ fillImpT(); impBlocks=parseAtt($('impTxt').value); renderImp(); });
+$('impOut').addEventListener('change', e=>{ const s=e.target.closest('[data-icls]'); if (!s) return; s.closest('.impc').querySelector('[data-icw]').hidden=!!s.value; });
+$('impOut').addEventListener('click', async e=>{
+  if (!e.target.closest('#impGo')) return; const msg=$('impMsg'), go=$('impGo'); go.disabled=true; msg.textContent='Đang nhập…';
+  const tm=$('impT').value, tn=tm?(staff[tm]?.name||tm):''; let ok=0; const done=[];
+  try{
+    for (const [i,b] of impBlocks.entries()){
+      const box=$('impOut').querySelector(`[data-ib="${i}"]`), cid=box.querySelector('[data-icls]').value, c=cid?classes[cid]:null;
+      if (!c && !box.querySelector('[data-icen]').value.trim()){ msg.textContent=`Lớp ${b.name}: chị điền cơ sở trước khi nhập.`; go.disabled=false; return; } }
+    for (const [i,b] of impBlocks.entries()){
+      const box=$('impOut').querySelector(`[data-ib="${i}"]`), cid=box.querySelector('[data-icls]').value, c=cid?classes[cid]:null;
+      const hist=b.sess.map(s=>{ const st={}; for (const p of b.studs){ const v=p.codes[s.no]; if (v) st[p.name]=v; } return {no:+s.no||s.no, date:s.date, st}; });
+      const old=c?studentsOf(c):[], studs=[...old, ...b.studs.map(p=>p.name).filter(n=>!old.includes(n))];
+      const body={hist, students:studs.join('\n'), histAt:new Date().toISOString(), histBy:myMail(), updatedAt:new Date().toISOString()};
+      if (tn) body.histT=tn;
+      if (tm) body.teachers=[...new Set([...(c?.teachers||[]), tm])];
+      if (!c) Object.assign(body, {name:b.name, center:box.querySelector('[data-icen]').value.trim(), course:'', hours:1.5, lessons:''});
+      const ref=c?doc(fdb,'classes',cid):doc(collection(fdb,'classes'));
+      await setDoc(ref, body, {merge:true}); ok++; done.push(b.name);
+    }
+    msg.innerHTML=`<span class="impok">Đã nhập ${ok} lớp ✓</span> Chọn lớp ở bảng Chuyên cần phía trên để xem.`; $('impTxt').value='';
+  }catch(err){ msg.textContent=`Đã nhập ${ok} lớp, dừng ở lớp tiếp theo (${err.code||'lỗi'}).`; }
+  go.disabled=false;
+});
+
 
 /* ---------- quản lý: báo cáo tháng ---------- */
 let gDocs = {}, gUnsub = null, gSel = null;
@@ -1540,7 +1641,7 @@ else {
     const inL = f => (Array.isArray(access[f])?access[f]:[]).map(x=>String(x).toLowerCase()).includes(mail);
     isMgr = inL('managers'); isSale = !isMgr && inL('sales') && !inL('teachers');
     $('dPdf').hidden = !isMgr; // giáo viên không thấy nút xuất báo cáo tháng
-    document.body.classList.toggle('ro', isSale);
+    document.body.classList.toggle('ro', isSale); $('impPanel').hidden=!isMgr;
     $('recOver').disabled = isSale; $('manager').disabled = isSale;
     try{ const ms=await getDoc(doc(fdb,'staff',mail)); myInfo=ms.data()||{}; }catch(e){ myInfo={}; }
     const dispName = myInfo.name || u.displayName || mail.split('@')[0];

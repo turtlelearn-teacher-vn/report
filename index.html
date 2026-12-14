@@ -611,10 +611,11 @@ label.f input:focus,label.f select:focus,textarea:focus,.search:focus{border-col
       <div style="overflow-x:auto" id="aOut"><p class="empty2">Chọn một lớp để xem.</p></div>
     </div>
     <div class="panel" id="impPanel" data-sub="cc" hidden>
-      <div class="ph"><span class="ic" style="background:#C2570C">入</span><div><h2>Nhập điểm danh từ Google Sheets</h2><small>Đưa điểm danh cũ trong file Excel/Google Sheets vào trang</small></div></div>
-      <ol class="imphow"><li>Mở file điểm danh, chọn tab của một cô.</li><li>Bấm <b>Ctrl+A</b> rồi <b>Ctrl+C</b> (máy Mac: ⌘A, ⌘C).</li><li>Bấm vào ô bên dưới, bấm <b>Ctrl+V</b>, rồi bấm <b>Đọc dữ liệu</b>.</li></ol>
-      <textarea id="impTxt" aria-label="Dán dữ liệu điểm danh" placeholder="Dán cả tab điểm danh vào đây…" style="min-height:110px;width:100%"></textarea>
-      <div class="mtools" style="margin-top:10px"><select id="impT" aria-label="Giáo viên dạy"><option value="">Giáo viên dạy (không bắt buộc)</option></select><button class="btn sec" id="impRead" type="button">Đọc dữ liệu</button></div>
+      <div class="ph"><span class="ic" style="background:#C2570C">入</span><div><h2>Nhập điểm danh từ file</h2><small>Đưa điểm danh cũ trong file Excel hoặc Google Sheets vào trang</small></div></div>
+      <ol class="imphow"><li><b>File Excel (.xlsx):</b> bấm <b>Chọn file Excel</b>, trang đọc hết các trang tính trong file.</li><li><b>Google Sheets:</b> mở tab của một lớp hoặc một cô, bấm <b>Ctrl+A</b> rồi <b>Ctrl+C</b>, dán vào ô bên dưới rồi bấm <b>Đọc dữ liệu</b>.</li></ol>
+      <div class="mtools"><label class="btn sec" style="cursor:pointer">Chọn file Excel<input type="file" id="impFile" accept=".xlsx,.xls,.xlsm,.ods" hidden></label><span class="msg" id="impFMsg"></span></div>
+      <textarea id="impTxt" aria-label="Dán dữ liệu điểm danh" placeholder="Hoặc dán một tab Google Sheets vào đây…" style="min-height:96px;width:100%;margin-top:10px"></textarea>
+      <div class="mtools" style="margin-top:10px"><button class="btn sec" id="impRead" type="button">Đọc dữ liệu</button></div>
       <div id="impOut"></div>
     </div>
   </section>
@@ -733,7 +734,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 const ini = s => String(s||'?').trim().split(/\s+/).pop().slice(0,1).toUpperCase();
-const vnDate = s => s ? String(s).split('-').reverse().join('/') : '';
+const vnDate = s => !s ? '' : String(s).includes('~') ? 'chưa ghi ngày' : String(s).split('-').reverse().join('/');
 const blank = () => ({name:'',age:'',date:today(),mode:'Trực tiếp tại trung tâm',track:'YCT',lvl:'YCT 1',teacher:'',ans:{},off:{},crit:{},note:'',docId:null});
 let S = blank();
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(blank(), JSON.parse(raw)); } catch(e) {}
@@ -1332,8 +1333,11 @@ function ST(s,n){ if (s.hist){ const c=(s.codes||{})[n]; return (c==='X'||c==='M
 function stLabel(s,n){ const t=ST(s,n); if (s.hist && t) return HC[(s.codes||{})[n]]; return t==='wait'?'Cô chưa tích':t==='on'?'Có mặt':t==='off'?'Nghỉ':'—'; }
 function attAll(cid){ const c=classes[cid]||{}, all=[];
   for (const d of Object.values(aDocs||{})) for (const s of d.sessions||[]) if (s.cid===cid && taught(s)) all.push(Object.assign({date:d.date, tname:d.name}, s));
-  const have=new Set(all.map(s=>s.date));
-  for (const h of (Array.isArray(c.hist)?c.hist:[])) if (h && h.date && !have.has(h.date)) all.push({date:h.date, hist:true, codes:h.st||{}, present:Object.keys(h.st||{}).filter(n=>['X','M','B'].includes(h.st[n])), lname:h.no?'Buổi '+h.no:'', tname:c.histT||'', kind:'main'});
+  const have=new Set(all.map(s=>s.date)), H=(Array.isArray(c.hist)?c.hist:[]).filter(h=>h&&typeof h==='object');
+  H.forEach((h,i)=>{ let k=h.date||''; if (!k){ const p=H.slice(0,i).reverse().find(x=>x.date), q=H.slice(i+1).find(x=>x.date), pad=String(i).padStart(3,'0');
+      k = p ? p.date+'~'+pad : q ? q.date.slice(0,8)+'00~'+pad : '0000-00-00~'+pad; }
+    if (h.date && have.has(h.date)) return;
+    all.push({date:k, nd:!h.date, hist:true, codes:h.st||{}, present:Object.keys(h.st||{}).filter(n=>['X','M','B'].includes(h.st[n])), lname:h.no?'Buổi '+h.no:'', tname:c.histT||'', kind:'main'}); });
   all.sort((a,b)=>String(a.date).localeCompare(String(b.date))); all.forEach((s,i)=>s.no=i+1); return all; }
 let aDocs = null, aUnsub = null, aStu = null;
 function startAtt(){
@@ -1348,15 +1352,15 @@ function renderAtt(){
   if (!aDocs){ out.innerHTML='<p class="empty2">Đang tải…</p>'; startAtt(); return; }
   const c=classes[cid]||{}, SV=studentsOf(c), J=c.joins||{};
   const all=attAll(cid);
-  const ms=[...new Set(all.map(s=>String(s.date).slice(0,7)))].sort().reverse();
+  const ms=[...new Set(all.filter(s=>!s.nd).map(s=>String(s.date).slice(0,7)))].sort().reverse();
   { const sel=$('aMonth'), mv=sel.value; sel.innerHTML='<option value="">Cả khóa</option>'+ms.map(m=>`<option value="${m}"${m===mv?' selected':''}>Tháng ${esc(mLabel(m))}</option>`).join(''); }
-  const m=$('aMonth').value, ss=all.filter(s=>!m || String(s.date).startsWith(m));
+  const m=$('aMonth').value, ss=all.filter(s=>!m || (!s.nd && String(s.date).startsWith(m)));
   if (!SV.length){ out.innerHTML='<p class="empty2">Lớp này chưa có danh sách học sinh. Bấm "Sửa" ở lớp trong mục Lớp học rồi nhập vào ô "Danh sách học sinh".</p>'; return; }
   const rec=ss.filter(s=>s.hist||Array.isArray(s.present)), noRec=ss.length-rec.length;
   const names=[...SV, ...[...new Set(rec.flatMap(s=>s.hist?Object.keys(s.codes||{}):s.present))].filter(n=>!SV.includes(n))];
   if (aStu && names.includes(aStu)) return renderStu(out, c, aStu, all, ss, SV.includes(aStu), m);
   aStu = null;
-  const tag=s=>`${String(s.date).slice(8,10)}/${String(s.date).slice(5,7)}${s.lname?' ('+s.lname+')':''}`;
+  const tag=s=>`${s.nd?'chưa ghi ngày':String(s.date).slice(8,10)+'/'+String(s.date).slice(5,7)}${s.lname?' ('+s.lname+')':''}`;
   const bar=p=>`<span class="abar"><i style="width:${p}%;background:${p>=90?'var(--g)':p>=75?'#E0A100':'#c0392b'}"></i></span>`;
   const rows=names.map(n=>{ const mine=rec.filter(s=>(!J[n] || s.date>=J[n]) && ['on','off'].includes(ST(s,n))), off=mine.filter(s=>ST(s,n)==='off'), on=mine.length-off.length, p=mine.length?Math.round(on*100/mine.length):0;
     return `<tr class="click" data-stu="${esc(n)}" tabindex="0" title="Bấm để xem chi tiết"><td><b>${esc(n)}</b>${J[n]?`<br><small style="color:var(--mut)">vào lớp ${esc(vnDate(J[n]))}</small>`:''}${SV.includes(n)?'':'<br><small style="color:var(--mut)">không còn trong danh sách lớp</small>'}</td><td class="r">${on}</td><td class="r"${off.length?' style="color:#c0392b;font-weight:700"':''}>${off.length}</td><td><span class="apct">${bar(p)}<b>${mine.length?p+'%':'—'}</b></span></td><td>${off.length?esc(off.map(tag).join(', ')):'—'}</td><td class="r achev" aria-hidden="true">›</td></tr>`; }).join('');
@@ -1412,7 +1416,7 @@ async function saveJoin(v){
 async function stuPdf(){
   const cid=$('aClass').value, c=classes[cid]||{}, n=aStu, m=$('aMonth').value; if (!n) return;
   const all=attAll(cid);
-  const D=stuData(c, n, all, all.filter(s=>!m || String(s.date).startsWith(m)));
+  const D=stuData(c, n, all, all.filter(s=>!m || (!s.nd && String(s.date).startsWith(m))));
   const pw=$('aOut').querySelector('[data-spw]'), rep=$('aOut').querySelector('[data-srep]'), msg=$('aOut').querySelector('[data-pmsg]');
   rep.innerHTML=stuReportHtml(c, n, D, m); pw.hidden=false; fitBox(rep.parentElement);
   const clean=x=>String(x||'').trim().replace(/[\\/:*?"<>|]+/g,'').replace(/\s+/g,'_');
@@ -1427,7 +1431,7 @@ $('aOut').addEventListener('click', e=>{
 $('aOut').addEventListener('keydown', e=>{ const r=e.target.closest('[data-stu]'); if (r && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); r.click(); } });
 $('aClass').addEventListener('change', ()=>{ $('aMonth').value=''; aStu=null; renderAtt(); });
 $('aMonth').addEventListener('change', renderAtt);
-/* ---------- quản lý: nhập điểm danh từ Google Sheets ---------- */
+/* ---------- quản lý: nhập điểm danh từ file (Excel / Google Sheets) ---------- */
 function parseTSV(t){ const rows=[]; let row=[], cell='', q=false, i=0; t=String(t||'').replace(/\r\n?/g,'\n');
   while (i<t.length){ const ch=t[i];
     if (q){ if (ch==='"'){ if (t[i+1]==='"'){ cell+='"'; i+=2; continue; } q=false; i++; continue; } cell+=ch; i++; continue; }
@@ -1436,74 +1440,108 @@ function parseTSV(t){ const rows=[]; let row=[], cell='', q=false, i=0; t=String
     if (ch==='\n'){ row.push(cell); rows.push(row); row=[]; cell=''; i++; continue; }
     cell+=ch; i++; }
   if (cell!==''||row.length){ row.push(cell); rows.push(row); } return rows; }
-const IMC={'X':'X','M':'M','P':'P','K':'K','T':'T','X-BTVN':'B','XBTVN':'B','X - BTVN':'B','BTVN':'B'};
-function impDate(t){ const m=String(t||'').trim().match(/^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?$/); if (!m) return null;
+const IMC={'X':'X','M':'M','P':'P','K':'K','T':'T','X-BTVN':'B','XBTVN':'B','BTVN':'B'};
+const p2=n=>String(n).padStart(2,'0'), isD=v=>Object.prototype.toString.call(v)==='[object Date]';
+function impDate(v){
+  if (isD(v) && !isNaN(v)) return `${v.getFullYear()}-${p2(v.getMonth()+1)}-${p2(v.getDate())}`;
+  const t=String(v??'').trim(); let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return `${m[1]}-${p2(m[2])}-${p2(m[3])}`;
+  m=t.match(/^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?$/); if (!m) return null;
   const d=+m[1], mo=+m[2]; if (!d||!mo||d>31||mo>12) return null; let y=m[3]?+m[3]:0; if (y && y<100) y+=2000;
   if (!y){ const now=new Date(); y=now.getFullYear(); if (new Date(y,mo-1,d) > new Date(now.getTime()+7*864e5)) y--; }
-  return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
-function parseAtt(txt){
-  const R=parseTSV(txt), blocks=[]; let cur=null;
-  const cell=(r,i)=>String((R[r]||[])[i]||'').trim();
+  return `${y}-${p2(mo)}-${p2(d)}`; }
+const niceName=t=>{ t=String(t||'').replace(/\s+/g,' ').trim(); if (t!==t.toUpperCase()) return t;
+  return t.split(' ').map(w=>/^(TTL|HSK\d*|YCT\d*)$/.test(w)||/\d/.test(w)?w:w.charAt(0)+w.slice(1).toLowerCase()).join(' '); };
+const ranges=a=>{ const o=[]; for (const n of a.map(Number)){ const l=o[o.length-1]; if (l && n===l[1]+1) l[1]=n; else o.push([n,n]); } return o.map(([a,b])=>a===b?`${a}`:`${a}–${b}`).join(', '); };
+function parseRows(R, where){
+  const raw=(r,i)=>{ const v=(R[r]||[])[i]; return isD(v) ? v : String(v??'').trim(); };
+  const txt=(r,i)=>{ const v=raw(r,i); return isD(v) ? impDate(v) : v; };
+  const blocks=[]; let cur=null, title='', teacher='';
   for (let r=0;r<R.length;r++){
-    if (/^lớp$/i.test(cell(r,0)) && /họ và tên/i.test(cell(r,2))){
-      const bi=R[r].findIndex(x=>/^buổi/i.test(String(x).trim())), base=bi>=0?bi+1:10;
-      const dr=(R[r+1]||[]).findIndex(x=>/^ngày$/i.test(String(x).trim()))>=0 ? r+1 : -1;
-      cur={name:'', note:'', base, nos:[], dates:[], studs:[], warn:[]}; blocks.push(cur);
-      for (let k=base;k<(R[r]||[]).length;k++){ const no=cell(r,k); if (!no) continue; cur.nos.push({k, no, date: dr>=0?impDate(cell(dr,k)):null, raw: dr>=0?cell(dr,k):''}); }
-      if (dr>=0) r=dr; continue; }
-    if (!cur) continue;
-    const row=R[r]||[]; if (!row.some(x=>String(x).trim())){ continue; }
-    const cl=cell(r,0); if (cl && !cur.name){ const ls=cl.split('\n').map(x=>x.trim()).filter(Boolean); cur.name=ls[0]||''; cur.note=ls.slice(1).join(' '); }
-    const nm=cell(r,2).replace(/\s+/g,' '); const codes={};
-    for (const s of cur.nos){ const v=cell(r,s.k).toUpperCase().replace(/\s+/g,' '); if (!v) continue; const c=IMC[v]||IMC[v.replace(/\s/g,'')]; if (c) codes[s.no]=c; else cur.warn.push(`${nm||'Dòng '+(r+1)}: buổi ${s.no} ghi "${cell(r,s.k)}", không hiểu nên bỏ qua`); }
+    const row=R[r]||[], c0=txt(r,0);
+    let m=c0.match(/^điểm danh lớp\s+(.+?)(?:\s+[-–]\s+.*)?$/i); if (m){ title=niceName(m[1]); teacher=''; cur=null; }
+    m=c0.match(/^giáo viên\s*:\s*([^|]+)/i); if (m) teacher=m[1].trim();
+    const H=row.map(x=>isD(x)?'':String(x??'').trim()), ni=H.findIndex(x=>/^họ (và )?tên$/i.test(x));
+    if (ni>=0){
+      const f=re=>H.findIndex(x=>re.test(x)), li=f(/^lớp$/i), bi=f(/^buổi$/i);
+      const nos=[]; H.forEach((v,k)=>{ if (k<=ni) return; if (bi>=0 ? (k>bi && /^\d+$/.test(v)) : /^B\s*\d+$/i.test(v)) nos.push({k, no:v.replace(/\D/g,'')}); });
+      if (!nos.length) continue;
+      const nx=R[r+1]||[], isDR=nx.some(x=>/^ngày$/i.test(String(x??'').trim())) || nos.some(s=>impDate(isD(nx[s.k])?nx[s.k]:String(nx[s.k]??'').trim()) || /^[—–-]$/.test(String(nx[s.k]??'').trim()));
+      for (const s of nos){ s.raw=isDR?txt(r+1,s.k):''; s.date=isDR?impDate(raw(r+1,s.k)):null; }
+      cur={name: li>=0?'':title, note:'', teacher, where, ni, li, si:f(/^stt$/i), ji:f(/^ngày vào lớp$/i), gi:f(/^ghi chú$/i), nos, studs:[], warn:[]}; blocks.push(cur);
+      if (isDR) r++; continue; }
+    if (!cur || !H.some(Boolean)) continue;
+    if (cur.li>=0){ const cl=txt(r,cur.li); if (cl && !cur.name){ const ls=cl.split('\n').map(x=>x.trim()).filter(Boolean); cur.name=niceName(ls[0]||''); cur.note=ls.slice(1).join(' '); } }
+    if (cur.si>=0 && !/^\d+$/.test(txt(r,cur.si))) continue;
+    const nm=txt(r,cur.ni).replace(/\s+/g,' '); if (/:$/.test(nm)) continue;
+    const codes={};
+    for (const s of cur.nos){ const v=txt(r,s.k).toUpperCase().replace(/\s+/g,''); if (!v) continue; const c=IMC[v]; if (c) codes[s.no]=c; else cur.warn.push(`${nm||'Dòng '+(r+1)}: buổi ${s.no} ghi "${txt(r,s.k)}", không hiểu nên bỏ qua`); }
     if (!nm){ if (Object.keys(codes).length) cur.warn.push(`Dòng ${r+1} có điểm danh nhưng chưa có tên học sinh, đã bỏ qua`); continue; }
-    cur.studs.push({name:nm, note:cell(r,8), codes}); }
+    cur.studs.push({name:nm, note:cur.gi>=0?txt(r,cur.gi):'', join:cur.ji>=0?impDate(raw(r,cur.ji)):null, codes}); }
   for (const b of blocks){
     const used=new Set(b.studs.flatMap(s=>Object.keys(s.codes))); let prev='';
-    b.sess=b.nos.filter(s=>used.has(s.no)).map(s=>{ if (!s.date) b.warn.push(`Buổi ${s.no} có điểm danh nhưng ${s.raw?`ngày "${s.raw}" không đọc được`:'chưa ghi ngày'}, đã bỏ qua`);
-      else { if (prev && s.date<prev) b.warn.push(`Buổi ${s.no} ghi ngày ${vnDate(s.date)}, sớm hơn buổi trước (${vnDate(prev)}). Chị xem lại ngày trong file`); prev=s.date; } return s; }).filter(s=>s.date);
-    const seen={}; for (const s of b.sess){ if (seen[s.date]) b.warn.push(`Buổi ${seen[s.date]} và buổi ${s.no} cùng ngày ${vnDate(s.date)}`); else seen[s.date]=s.no; }
+    b.sess=b.nos.filter(s=>used.has(s.no));
+    const bad=b.sess.filter(s=>!s.date && s.raw && !/^[—–-]$/.test(s.raw)), nd=b.sess.filter(s=>!s.date && !bad.includes(s));
+    if (nd.length) b.warn.push(`Buổi ${ranges(nd.map(s=>s.no))} chưa ghi ngày: trang vẫn tính, xếp theo thứ tự buổi`);
+    for (const s of bad) b.warn.push(`Buổi ${s.no} ghi ngày "${s.raw}", không đọc được: trang tính như buổi chưa ghi ngày`), s.date=null;
+    const seen={}; for (const s of b.sess){ if (!s.date) continue;
+      if (prev && s.date<prev) b.warn.push(`Buổi ${s.no} ghi ngày ${vnDate(s.date)}, sớm hơn buổi trước (${vnDate(prev)}). Chị xem lại ngày trong file`); prev=s.date;
+      if (seen[s.date]) b.warn.push(`Buổi ${seen[s.date]} và buổi ${s.no} cùng ngày ${vnDate(s.date)}`); else seen[s.date]=s.no; }
   }
   return blocks.filter(b=>b.name && b.studs.length); }
 let impBlocks=[];
 const impKey=t=>fold(t).replace(/\(.*?\)/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
 function impGuessCenter(name){ const g=String(name).replace(/\(.*?\)/g,' ').replace(/^\s*TTL\s+/i,'').replace(/\b\d{3,}\b/g,' ').replace(/\s+/g,' ').trim();
   const cs=[...new Set([...Object.values(classes).map(c=>c.center), ...Object.values(staff).map(p=>p.center)].filter(Boolean))];
-  return cs.find(c=>fold(c).includes(fold(g)) && g) || g; }
-function fillImpT(){ const sel=$('impT'); if (!sel) return; const v=sel.value; const ts=staffEmails();
-  sel.innerHTML='<option value="">Giáo viên dạy (không bắt buộc)</option>'+ts.map(m=>`<option value="${esc(m)}"${m===v?' selected':''}>${esc(staff[m]?.name||m)}</option>`).join(''); }
+  return cs.find(c=>g && fold(c).includes(fold(g))) || g; }
+function impTeacher(t){ const k=fold(t).trim(); if (!k) return ''; return staffEmails().find(m=>{ const n=fold(staff[m]?.name||''); return n && (n===k || n.endsWith(' '+k) || n.endsWith(k)); })||''; }
 function renderImp(){
-  const out=$('impOut'); if (!impBlocks.length){ out.innerHTML='<p class="empty2">Không tìm thấy bảng điểm danh. Chị kiểm tra đã dán cả tab (có dòng tiêu đề "Lớp · STT · Họ và tên · … · Buổi").</p>'; return; }
+  const out=$('impOut'); if (!impBlocks.length){ out.innerHTML='<p class="empty2">Không tìm thấy bảng điểm danh. Bảng cần có dòng tiêu đề "Họ và tên" và các cột buổi (1, 2, 3… hoặc B1, B2…).</p>'; return; }
   const cls=Object.values(classes).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
-  out.innerHTML = impBlocks.map((b,i)=>{ const k=impKey(b.name), hit=cls.find(c=>impKey(c.name)===k) || cls.find(c=>impKey(c.name).includes(k)||k.includes(impKey(c.name)));
-    const cnt=b.studs.reduce((a,s)=>{ for (const c of Object.values(s.codes)) a[c]=(a[c]||0)+1; return a; },{});
+  const tOpts=sel=>`<option value="">Không chọn</option>`+staffEmails().map(m=>`<option value="${esc(m)}"${m===sel?' selected':''}>${esc(staff[m]?.name||m)}</option>`).join('');
+  out.innerHTML = impBlocks.map((b,i)=>{ const k=impKey(b.name), hit=cls.find(c=>impKey(c.name)===k) || cls.find(c=>{ const x=impKey(c.name); return x && (x.includes(k)||k.includes(x)); });
+    const cnt=b.studs.reduce((a,s)=>{ for (const c of Object.values(s.codes)) a[c]=(a[c]||0)+1; return a; },{}), ds=b.sess.filter(s=>s.date).map(s=>s.date).sort();
+    const tm=impTeacher(b.teacher);
     return `<div class="impc" data-ib="${i}"><h4>${esc(b.name)}${b.note?` <small style="color:var(--mut);font-weight:600">${esc(b.note)}</small>`:''}</h4>
-    <small style="color:var(--mut)">${b.studs.length} học sinh · ${b.sess.length} buổi${b.sess.length?` (${esc(vnDate(b.sess[0].date))} → ${esc(vnDate(b.sess[b.sess.length-1].date))})`:''} · ${cnt.X||0} có mặt, ${cnt.M||0} đi muộn, ${cnt.B||0} chưa làm BTVN, ${cnt.P||0} nghỉ có phép, ${cnt.K||0} nghỉ không phép${cnt.T?`, ${cnt.T} học thử (không tính)`:''}</small>
-    <div style="font-size:14px;margin-top:6px">${b.studs.map(s=>esc(s.name)+(s.note?` <span style="color:var(--mut)">(${esc(s.note)})</span>`:'')).join(' · ')}</div>
+    <small style="color:var(--mut)">${b.where?esc(b.where)+' · ':''}${b.teacher?'Cô '+esc(b.teacher)+' · ':''}${b.studs.length} học sinh · ${b.sess.length} buổi${ds.length?` (${esc(vnDate(ds[0]))} → ${esc(vnDate(ds[ds.length-1]))})`:''} · ${cnt.X||0} có mặt, ${cnt.M||0} đi muộn, ${cnt.B||0} chưa làm BTVN, ${cnt.P||0} nghỉ có phép, ${cnt.K||0} nghỉ không phép${cnt.T?`, ${cnt.T} học thử (không tính)`:''}</small>
+    <div style="font-size:14px;margin-top:6px">${b.studs.map(s=>esc(s.name)+(s.join?` <span style="color:var(--mut)">(vào ${esc(vnDate(s.join))})</span>`:s.note?` <span style="color:var(--mut)">(${esc(s.note)})</span>`:'')).join(' · ')}</div>
     <div class="fl"><span>Đưa vào lớp</span><select data-icls aria-label="Đưa vào lớp"><option value="">+ Tạo lớp mới "${esc(b.name)}"</option>${cls.map(c=>`<option value="${esc(c.id)}"${hit&&hit.id===c.id?' selected':''}>${esc(c.name)}${c.center?' · '+esc(c.center):''}</option>`).join('')}</select></div>
     <div class="fl" data-icw${hit?' hidden':''}><span>Cơ sở</span><input data-icen list="centers" value="${esc(impGuessCenter(b.name))}" aria-label="Cơ sở của lớp mới"></div>
+    <div data-iex></div>
+    <div class="fl"><span>Cô dạy</span><select data-it aria-label="Cô dạy">${tOpts(tm)}</select></div>
     ${b.warn.length?`<ul class="impw">${b.warn.slice(0,8).map(w=>`<li>${esc(w)}</li>`).join('')}${b.warn.length>8?`<li>… và ${b.warn.length-8} chỗ khác</li>`:''}</ul>`:''}
     </div>`; }).join('') + `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px"><button class="btn" id="impGo" type="button">Nhập ${impBlocks.length} lớp vào trang</button><span class="msg" id="impMsg">Nhập lại lần nữa sẽ thay điểm danh cũ của lớp đó, không bị trùng.</span></div>`;
+  impBlocks.forEach((b,i)=>impExtras(i));
 }
-$('impRead').addEventListener('click', ()=>{ fillImpT(); impBlocks=parseAtt($('impTxt').value); renderImp(); });
-$('impOut').addEventListener('change', e=>{ const s=e.target.closest('[data-icls]'); if (!s) return; s.closest('.impc').querySelector('[data-icw]').hidden=!!s.value; });
+function impExtras(i){ const bx=$('impOut').querySelector(`[data-ib="${i}"]`), c=classes[bx.querySelector('[data-icls]').value], names=new Set(impBlocks[i].studs.map(p=>p.name));
+  const ex=c?studentsOf(c).filter(n=>!names.has(n)):[]; bx.querySelector('[data-iex]').innerHTML = ex.length ? `<label class="fl" style="gap:8px;font-size:14px"><input type="checkbox" data-idrop style="flex:none;min-height:0;width:18px;height:18px"> Trong lớp này trên trang còn ${ex.length} tên không có trong file: ${esc(ex.join(', '))}. Tích vào đây để bỏ các tên này khỏi danh sách lớp.</label>` : ''; }
+$('impRead').addEventListener('click', ()=>{ impBlocks=parseRows(parseTSV($('impTxt').value), ''); renderImp(); });
+function loadJS(src){ return new Promise((ok,no)=>{ const sc=document.createElement('script'); sc.src=src; sc.onload=()=>window.XLSX?ok(window.XLSX):no(new Error('xlsx')); sc.onerror=()=>{ sc.remove(); no(new Error('xlsx')); }; document.head.appendChild(sc); }); }
+function loadXLSX(){ if (window.XLSX) return Promise.resolve(window.XLSX);
+  return loadJS('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js').catch(()=>loadJS('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js')); }
+$('impFile').addEventListener('change', async e=>{
+  const f=e.target.files&&e.target.files[0]; if (!f) return; const fm=$('impFMsg'); fm.textContent='Đang đọc '+f.name+'…';
+  try{ const X=await loadXLSX(); const wb=X.read(await f.arrayBuffer(), {type:'array', cellDates:true});
+    impBlocks=[]; for (const sn of wb.SheetNames){ const rows=X.utils.sheet_to_json(wb.Sheets[sn], {header:1, raw:true, defval:''}); impBlocks.push(...parseRows(rows, sn)); }
+    fm.textContent=`Đã đọc ${f.name}: ${impBlocks.length} lớp.`; renderImp();
+  }catch(err){ fm.textContent='Không đọc được file này. Chị thử lưu lại dạng .xlsx, hoặc mở bằng Google Sheets rồi dán từng tab.'; }
+  e.target.value='';
+});
+$('impOut').addEventListener('change', e=>{ const s=e.target.closest('[data-icls]'); if (!s) return; s.closest('.impc').querySelector('[data-icw]').hidden=!!s.value; impExtras(+s.closest('.impc').dataset.ib); });
 $('impOut').addEventListener('click', async e=>{
-  if (!e.target.closest('#impGo')) return; const msg=$('impMsg'), go=$('impGo'); go.disabled=true; msg.textContent='Đang nhập…';
-  const tm=$('impT').value, tn=tm?(staff[tm]?.name||tm):''; let ok=0; const done=[];
+  if (!e.target.closest('#impGo')) return; const msg=$('impMsg'), go=$('impGo'); const box=i=>$('impOut').querySelector(`[data-ib="${i}"]`);
+  for (const [i,b] of impBlocks.entries()) if (!box(i).querySelector('[data-icls]').value && !box(i).querySelector('[data-icen]').value.trim()){ msg.textContent=`Lớp ${b.name}: chị điền cơ sở trước khi nhập.`; return; }
+  const tgt=impBlocks.map((b,i)=>box(i).querySelector('[data-icls]').value).filter(Boolean); if (new Set(tgt).size<tgt.length){ msg.textContent='Có hai bảng đang cùng đưa vào một lớp. Chị chọn lại lớp cho đúng.'; return; }
+  go.disabled=true; msg.textContent='Đang nhập…'; let ok=0;
   try{
     for (const [i,b] of impBlocks.entries()){
-      const box=$('impOut').querySelector(`[data-ib="${i}"]`), cid=box.querySelector('[data-icls]').value, c=cid?classes[cid]:null;
-      if (!c && !box.querySelector('[data-icen]').value.trim()){ msg.textContent=`Lớp ${b.name}: chị điền cơ sở trước khi nhập.`; go.disabled=false; return; } }
-    for (const [i,b] of impBlocks.entries()){
-      const box=$('impOut').querySelector(`[data-ib="${i}"]`), cid=box.querySelector('[data-icls]').value, c=cid?classes[cid]:null;
-      const hist=b.sess.map(s=>{ const st={}; for (const p of b.studs){ const v=p.codes[s.no]; if (v) st[p.name]=v; } return {no:+s.no||s.no, date:s.date, st}; });
-      const old=c?studentsOf(c):[], studs=[...old, ...b.studs.map(p=>p.name).filter(n=>!old.includes(n))];
-      const body={hist, students:studs.join('\n'), histAt:new Date().toISOString(), histBy:myMail(), updatedAt:new Date().toISOString()};
-      if (tn) body.histT=tn;
+      const bx=box(i), cid=bx.querySelector('[data-icls]').value, c=cid?classes[cid]:null, tm=bx.querySelector('[data-it]').value;
+      const hist=b.sess.map(s=>{ const st={}; for (const p of b.studs){ const v=p.codes[s.no]; if (v) st[p.name]=v; } return {no:+s.no||s.no, date:s.date||'', st}; });
+      const drop=!!bx.querySelector('[data-idrop]')?.checked, keep=new Set(b.studs.map(p=>p.name)), old=c?studentsOf(c).filter(n=>!drop||keep.has(n)):[], studs=[...old, ...b.studs.map(p=>p.name).filter(n=>!old.includes(n))];
+      const body={hist, students:studs.join('\n'), histT: tm?(staff[tm]?.name||tm):(b.teacher||''), histAt:new Date().toISOString(), histBy:myMail(), updatedAt:new Date().toISOString()};
+      const J=Object.assign({}, c?.joins||{}); let nj=0; for (const p of b.studs) if (p.join){ J[p.name]=p.join; nj++; } if (nj) body.joins=J;
       if (tm) body.teachers=[...new Set([...(c?.teachers||[]), tm])];
-      if (!c) Object.assign(body, {name:b.name, center:box.querySelector('[data-icen]').value.trim(), course:'', hours:1.5, lessons:''});
-      const ref=c?doc(fdb,'classes',cid):doc(collection(fdb,'classes'));
-      await setDoc(ref, body, {merge:true}); ok++; done.push(b.name);
+      if (!c) Object.assign(body, {name:b.name, center:bx.querySelector('[data-icen]').value.trim(), course:'', hours:1.5, lessons:''});
+      await setDoc(cid?doc(fdb,'classes',cid):doc(collection(fdb,'classes')), body, {merge:true}); ok++;
     }
     msg.innerHTML=`<span class="impok">Đã nhập ${ok} lớp ✓</span> Chọn lớp ở bảng Chuyên cần phía trên để xem.`; $('impTxt').value='';
   }catch(err){ msg.textContent=`Đã nhập ${ok} lớp, dừng ở lớp tiếp theo (${err.code||'lỗi'}).`; }

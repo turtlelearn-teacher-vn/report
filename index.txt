@@ -61,7 +61,7 @@ button,input,select,textarea{font:inherit;color:inherit}
     <div class="who" id="who" hidden><b id="whoName"></b><span class="whoC" id="whoCenter" hidden></span><span id="whoMail"></span><button class="mini" id="pwBtn" type="button" hidden>Đổi mật khẩu</button><button class="mini" id="outBtn" type="button">Đăng xuất</button></div>
   </div>
   <nav class="roles" id="roles" role="tablist" hidden>
-    <button role="tab" id="rD" aria-selected="false" type="button">Điểm danh &amp; công việc</button>
+    <button role="tab" id="rD" aria-selected="false" type="button">Điểm danh</button>
     <button role="tab" id="rT" aria-selected="true" type="button">Chấm đầu vào</button>
     <button role="tab" id="rS" aria-selected="false" type="button">Tổng kết buổi học</button>
     <button role="tab" id="rM" aria-selected="false" type="button">Quản lý báo cáo <span id="cnt"></span></button>
@@ -996,6 +996,7 @@ async function savePdf(el, name, msgEl){
 }
 const fileName = (n,m) => `Bao_cao_thang_${m}_-_${String(n||'giao_vien').trim().replace(/\s+/g,'_')}.pdf`;
 $('dPdf').addEventListener('click', async()=>{
+  if (!isMgr) return; // chỉ quản lý được xuất báo cáo tháng
   await flush();
   const p = {name:myInfo.name||me.displayName||myMail(), center:myInfo.center||'', email:myMail()};
   $('dRep').innerHTML = reportHtml(aggregate(monthDocs, myRepsOf(curMonth)), p, curMonth); $('dPw').hidden=false; fitBox($('dRep').parentElement);
@@ -1119,6 +1120,7 @@ else {
     }
     const inL = f => (Array.isArray(access[f])?access[f]:[]).map(x=>String(x).toLowerCase()).includes(mail);
     isMgr = inL('managers'); isSale = !isMgr && inL('sales') && !inL('teachers');
+    $('dPdf').hidden = !isMgr; // giáo viên không thấy nút xuất báo cáo tháng
     document.body.classList.toggle('ro', isSale);
     $('recOver').disabled = isSale; $('manager').disabled = isSale;
     try{ const ms=await getDoc(doc(fdb,'staff',mail)); myInfo=ms.data()||{}; }catch(e){ myInfo={}; }

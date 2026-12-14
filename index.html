@@ -796,7 +796,7 @@ const TASKS = [
   ['soanbai','Soạn giáo án / slide',1],['testdv','Test đầu vào'],['hocthu','Dạy học thử'],['hop','Họp chuyên môn / đào tạo'],
   ['phhuynh','Trao đổi với phụ huynh'],['tailieu','Làm tài liệu, học liệu',1],['truc','Trực trung tâm / sự kiện']];
 const KINDS = [['main','Dạy chính'],['sub','Dạy thay'],['makeup','Học bù'],['off','Lớp nghỉ']];
-const KN = Object.assign(Object.fromEntries(KINDS), {test:'Test đầu vào'}), TN = Object.fromEntries(TASKS);
+const KN = Object.assign(Object.fromEntries(KINDS), {test:'Test đầu vào', other:'Công việc khác'}), TN = Object.fromEntries(TASKS);
 const taught = s => s.kind!=='off';
 const testOf = d => (d.tasks||[]).includes('testdv');
 const repsOf = (m, month) => [...all.values()].filter(r=>(r.byEmail||'').toLowerCase()===m && String(r.sheet?.date||'').startsWith(month));
@@ -870,7 +870,7 @@ function renderDay(){
         <div class="body">
           <div class="fl"><span>Số ca test</span><div class="seg" style="--c:#C2570C">${[1,2,3,4].map(n=>`<button type="button" data-tq="testN" data-v="${n}" aria-pressed="${+D.testN===n}">${n}</button>`).join('')}</div><input type="number" min="0" max="99" data-tf="testN" value="${D.testN!=null?esc(D.testN):''}" aria-label="Số ca test" placeholder="khác"></div>
           <div class="fl"><span>Số giờ</span><div class="seg" style="--c:#C2570C">${[0.5,1,1.5,2,3].map(h=>`<button type="button" data-tq="testH" data-v="${h}" aria-pressed="${+D.testH===h}">${String(h).replace('.',',')}h</button>`).join('')}</div><input type="number" min="0" max="12" step="0.5" data-tf="testH" value="${D.testH!=null?esc(D.testH):''}" aria-label="Số giờ test" placeholder="khác"></div>
-        </div></div>`; } }
+        </div></div>${otherCard()}`; } }
   if (document.activeElement!==$('dNote')) $('dNote').value = D.note||'';
 }
 function sessOf(cid){ return D.sessions.find(x=>x.cid===cid); }
@@ -910,19 +910,26 @@ $('dOtherQ').addEventListener('keydown', e=>{ if (e.key==='Escape'){ otherOpen=f
 $('dOtherList').addEventListener('click', e=>{ const b=e.target.closest('[data-oc]'); if (b) pickOther(b.dataset.oc); });
 document.addEventListener('click', e=>{ if (!e.target.closest('#dOtherWrap')){ otherOpen=false; $('dOtherList').hidden=true; } });
 $('dTasks').addEventListener('click', e=>{ const b=e.target.closest('[data-t]'); if(!b) return; const k=b.dataset.t; D.tasks = D.tasks.includes(k)?D.tasks.filter(x=>x!==k):[...D.tasks,k]; changed(); });
-$('dTest').addEventListener('input', e=>{ const el=e.target.closest('[data-tf]'); if(!el||!D) return; D[el.dataset.tf]=el.value===''?null:+el.value; changed(true); });
-$('dTest').addEventListener('change', e=>{ if (e.target.closest('[data-tf]')){ e.target.blur(); renderDay(); } });
+$('dTest').addEventListener('input', e=>{ const ts=e.target.closest('[data-ts]'); if (ts&&D){ D[ts.dataset.ts]=ts.value; changed(true); return; } const el=e.target.closest('[data-tf]'); if(!el||!D) return; D[el.dataset.tf]=el.value===''?null:+el.value; changed(true); });
+$('dTest').addEventListener('change', e=>{ if (e.target.closest('[data-tf],[data-ts]')) setTimeout(()=>{ const ae=document.activeElement; if (!(ae && ae.tagName==='INPUT' && $('dTest').contains(ae))) renderDay(); },200); });
+function otherCard(){ const oo=!!D.other;
+  return `<div class="cls${oo?' on':''}" style="--g:#1E5FA8"><div class="top2" data-othtog="1" role="button" tabindex="0" aria-pressed="${oo}"><span class="tick">${oo?'✓':''}</span><div class="nm"><b>Công việc khác</b><small>${oo?'Tính là 1 buổi đi dạy':'Tích nếu hôm nay cô làm việc khác, tính là 1 buổi đi dạy'}</small></div>${oo&&D.otherH?`<span class="nx" style="color:#1E5FA8;background:#E3ECF7">${fmtH(+D.otherH)}h</span>`:''}</div>
+    <div class="body">
+      <div class="fl"><span>Nội dung</span><input type="text" data-ts="otherT" value="${esc(D.otherT||'')}" placeholder="VD: Dạy workshop, trực sự kiện…" aria-label="Nội dung công việc khác" style="flex:1;min-width:0;font-size:15px;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink)"></div>
+      <div class="fl"><span>Số giờ</span><div class="seg" style="--c:#1E5FA8">${[0.5,1,1.5,2,3].map(h=>`<button type="button" data-tq="otherH" data-v="${h}" aria-pressed="${+D.otherH===h}">${String(h).replace('.',',')}h</button>`).join('')}</div><input type="number" min="0" max="12" step="0.5" data-tf="otherH" value="${D.otherH!=null?esc(D.otherH):''}" aria-label="Số giờ công việc khác" placeholder="khác"></div>
+    </div></div>`; }
+function toggleOther(){ D.other=!D.other; changed(); }
 function toggleTest(){ D.tasks = D.tasks.includes('testdv') ? D.tasks.filter(x=>x!=='testdv') : [...D.tasks,'testdv']; changed(); }
-$('dTest').addEventListener('click', e=>{ if (!D) return; if (e.target.closest('[data-testtog]')){ toggleTest(); return; }
+$('dTest').addEventListener('click', e=>{ if (!D) return; if (e.target.closest('[data-testtog]')){ toggleTest(); return; } if (e.target.closest('[data-othtog]')){ toggleOther(); return; }
   const b=e.target.closest('[data-tq]'); if (b){ const f=b.dataset.tq, v=+b.dataset.v; D[f] = +D[f]===v ? null : v; changed(); } });
-$('dTest').addEventListener('keydown', e=>{ if (e.target.closest('[data-testtog]') && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); toggleTest(); } });
+$('dTest').addEventListener('keydown', e=>{ if (e.key!=='Enter'&&e.key!==' ') return; if (e.target.closest('[data-testtog]')){ e.preventDefault(); toggleTest(); } else if (e.target.closest('[data-othtog]')){ e.preventDefault(); toggleOther(); } });
 $('dNote').addEventListener('input', ()=>{ D.note=$('dNote').value; changed(true); });
 function changed(quiet){ if(!quiet) renderDay(); $('dSaved').textContent='Đang lưu…'; $('dSaved').classList.remove('ok'); clearTimeout(saveT); saveT=setTimeout(flush,700); }
 async function flush(){
   if (!saveT || !D) return; clearTimeout(saveT); saveT=null;
   const body = Object.assign(JSON.parse(JSON.stringify(D)), {by:me.uid, email:myMail(), name:myInfo.name||D.name, center:myInfo.center||D.center, at:new Date().toISOString()});
   try{
-    if (!body.sessions.length && !body.tasks.length && !body.note){ if (monthDocs[body.date]) await deleteDoc(doc(fdb,'days',dayId(body.date))); }
+    if (!body.sessions.length && !body.tasks.length && !body.note && !body.other){ if (monthDocs[body.date]) await deleteDoc(doc(fdb,'days',dayId(body.date))); }
     else await setDoc(doc(fdb,'days',dayId(body.date)), body);
     for (const s of body.sessions) if (taught(s) && typeof s.lesson==='number'){ const p=prog[s.cid]; if (!p || p.date<=body.date) await setDoc(doc(fdb,'classProg',s.cid), {last:s.lesson, date:body.date, by:myMail()}); }
     $('dSaved').textContent='Đã lưu ✓'; $('dSaved').classList.add('ok');
@@ -938,13 +945,14 @@ function aggregate(docs, reps){
     for (const t of d.tasks||[]) if (t!=='testdv') (tasks[t] = tasks[t]||[]).push(d.date);
     if (d.note) notes.push([d.date, d.note]);
     if (testOf(d)){ testN+=+d.testN||0; testH+=+d.testH||0; sess.push({date:d.date, cid:'__test', cname:'Test đầu vào', ccenter:d.center||'', kind:'test', h:+d.testH||0, n:null, lname:`${+d.testN||0} ca test`}); }
+    if (d.other) sess.push({date:d.date, cid:'__other', cname:'Công việc khác', ccenter:d.center||'', kind:'other', h:+d.otherH||0, n:null, lname:d.otherT||''});
   }
   const done = sess.filter(taught), hours = done.reduce((a,s)=>a+(+s.h||0),0);
   const byClass = {};
   for (const s of sess){ const k=s.cid; const o = byClass[k] = byClass[k] || {name:s.cname, center:s.ccenter, n:0, h:0, off:0, sub:0, makeup:0, lessons:[]}; if (taught(s)){ o.n++; o.h+=+s.h||0; if (s.kind==='sub') o.sub++; if (s.kind==='makeup') o.makeup++; if (s.lname) o.lessons.push(s.lname); } else o.off++; }
   if (byClass.__test) byClass.__test.lessons = [`${testN} ca test`];
-  const days = new Set(Object.values(docs).filter(d=>(d.sessions||[]).some(taught) || testOf(d)).map(d=>d.date)).size;
-  const nClass = Object.keys(byClass).filter(k=>k!=='__test').length;
+  const days = new Set(Object.values(docs).filter(d=>(d.sessions||[]).some(taught) || testOf(d) || d.other).map(d=>d.date)).size;
+  const nClass = Object.keys(byClass).filter(k=>k!=='__test'&&k!=='__other').length;
   return {sess, done, hours, byClass, tasks, notes, days, nClass, testN, testH, phieu:(reps||[]).length};
 }
 const fmtH = h => (Math.round(h*10)/10).toString().replace('.',',');
@@ -1051,7 +1059,8 @@ $('gCsv').addEventListener('click', ()=>{
   const ds=Object.values(gDocs).filter(d=>!fc||(staff[(d.email||'').toLowerCase()]?.center||d.center)===fc).sort((a,b)=>a.date.localeCompare(b.date));
   for (const d of ds){ const who=[vnDate(d.date), staff[d.email]?.name||d.name, d.email, d.center];
     for (const s of d.sessions||[]) lines.push([...who, s.cname, s.ccenter, s.lname, KN[s.kind], s.n??'', taught(s)?s.h:''].map(q).join(','));
-    if (testOf(d) && (d.testN||d.testH)) lines.push([...who,'Test đầu vào','','',`${d.testN??0} ca`,'Test đầu vào','',d.testH??''].map(q).join(',')); }
+    if (testOf(d) && (d.testN||d.testH)) lines.push([...who,'Test đầu vào','','',`${d.testN??0} ca`,'Test đầu vào','',d.testH??''].map(q).join(','));
+    if (d.other) lines.push([...who,'Công việc khác','',d.otherT||'','Công việc khác','',d.otherH??''].map(q).join(',')); }
   const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`Diem_danh_${$('gMonth').value}.csv`; a.click();
   $('gMsg').textContent=`Đã tải ${lines.length-1} dòng.`;
 });

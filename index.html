@@ -64,6 +64,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .impc{border:1.5px solid #f0e7d7;border-radius:16px;padding:14px 16px;margin-top:12px;background:#fff}
 .impc h4{margin:0 0 4px;font-size:17px}.impc .fl{margin-top:8px}.impc .fl input,.impc .fl select{flex:1;min-width:0;min-height:42px;border:1.5px solid #ece2cf;border-radius:12px;padding:6px 12px;background:#fff;font-size:15px}
 .impw{color:#B8590B;font-size:14px;margin:6px 0 0}.impw li{margin:2px 0}
+.tsmap select{min-width:180px;max-width:100%}.tsmap td{vertical-align:top}
 .impok{color:var(--g);font-weight:700}
 :root{--pbh:70px;--r1:88px}
 body{background:radial-gradient(900px 520px at 105% -8%,rgba(0,147,70,.08),transparent 70%),radial-gradient(760px 420px at -8% 108%,rgba(245,140,35,.06),transparent 70%),var(--bg);background-attachment:fixed}
@@ -103,7 +104,7 @@ body{background:radial-gradient(900px 520px at 105% -8%,rgba(0,147,70,.08),trans
 .adots{display:flex;flex-wrap:wrap;gap:5px}.adots i{width:16px;height:16px;border-radius:5px;display:block}
 .adots i.ok,.ast.ok::before{background:var(--g)}.adots i.no,.ast.no::before{background:#c0392b}.adots i.wait,.ast.wait::before{background:#cfd6d0}
 .ast{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px;margin-right:8px}.ast::before{content:"";width:9px;height:9px;border-radius:3px}
-.ast.ok{color:var(--g)}.ast.no{color:#c0392b}.ast.wait{color:var(--mut)}
+.ast.ok{color:var(--g)}.ast.hw{color:#C2570C}.ast.hw::before,.adots i.hw{background:#E08A3C}.ast.no{color:#c0392b}.ast.wait{color:var(--mut)}
 .panel{border-radius:22px;box-shadow:0 1px 2px rgba(16,40,24,.04),0 14px 34px -10px rgba(16,40,24,.10)}
 .ph .ic{box-shadow:0 8px 18px -8px rgba(0,0,0,.45)}
 @media(max-width:899.98px){
@@ -437,6 +438,7 @@ body.ro #delBtn,body.ro .acc{display:none!important}
 .task[aria-pressed=true] .tick{background:var(--g);border-color:var(--g)}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 @media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpis.k5{grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:700px){.kpis.k5{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .kpis div{background:var(--bg);border-radius:14px;padding:12px 14px}
 .kpis b{display:block;font-size:26px;line-height:1.1;color:var(--g)}
 .kpis span{font-size:12.5px;color:var(--mut)}
@@ -457,6 +459,8 @@ body.ro #delBtn,body.ro .acc{display:none!important}
 .tch{display:flex;flex-wrap:wrap;gap:6px}
 .tch button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:36px}
 .tch button[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.tch.hw button[aria-pressed=true]{background:#C2570C;border-color:#C2570C}
+.hwl{font-size:13px;font-weight:700;color:#C2570C;margin:12px 0 6px}
 .clist{list-style:none;margin:12px 0 0;padding:0}
 .clist li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .clist li div{flex:1;min-width:0}.clist small{display:block;color:var(--mut);font-size:12.5px}
@@ -475,7 +479,7 @@ body.ro #delBtn,body.ro .acc{display:none!important}
 .mrep .k{font-size:9px;color:#6b7280;text-transform:uppercase;letter-spacing:.8px}.mrep .v{font-size:13.5px;font-weight:600;margin-top:2px}
 .mrep h3{font-size:14px;margin:18px 0 8px;display:flex;gap:8px;align-items:center}
 .mrep h3 i{font-style:normal;background:#009346;color:#fff;border-radius:5px;font-size:11px;padding:2px 7px}
-.mrep .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mrep .kp{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 .mrep .kp div{border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px}.mrep .kp b{display:block;font-size:24px;color:#009346;line-height:1.1}
 .mrep table{width:100%;border-collapse:collapse}
 .mrep th{font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:#6b7280;font-weight:500;text-align:left;padding:4px 6px;border-bottom:1px solid #e5e7eb}
@@ -645,6 +649,13 @@ label.f input:focus,label.f select:focus,textarea:focus,.search:focus{border-col
       <div class="mtools"><button class="mini" id="pCsv" type="button">Tải bảng lương (CSV)</button><span class="msg" id="pMsg"></span></div>
       <div style="overflow-x:auto"><table class="tbl pay" id="pTable"></table></div>
       <p class="hint" style="margin:10px 0 0">Gõ đơn giá một lần, trang nhớ cho các tháng sau. Thưởng, phụ cấp và khấu trừ chỉ tính cho tháng đang chọn. Ca dạy gồm dạy chính, dạy thay và học bù. Buổi "Lớp nghỉ" không tính. Ca test và việc khác chỉ ghi để chị xem, chị cộng vào thưởng nếu có trả.</p>
+      <p class="hint" id="tsNow" style="margin:8px 0 0"></p>
+    </div>
+    <div class="panel" id="tsPanel" data-sub="luong">
+      <div class="ph"><span class="ic" style="background:#1F7A4D">入</span><div><h2>Nhập chấm công từ file</h2><small>Đưa chấm công các tháng trước (file câu trả lời biểu mẫu báo cáo công việc) vào bảng lương</small></div></div>
+      <ol class="imphow"><li>Mở Google Sheets câu trả lời biểu mẫu, bấm <b>Tệp → Tải xuống → Microsoft Excel (.xlsx)</b>.</li><li>Bấm <b>Chọn file Excel</b> bên dưới, chọn file vừa tải.</li><li>Kiểm tra giáo viên, tên lớp và các tháng, rồi bấm <b>Nhập</b>.</li></ol>
+      <div class="mtools"><label class="btn sec" style="cursor:pointer">Chọn file Excel<input type="file" id="tsFile" accept=".xlsx,.xls,.xlsm,.ods,.csv" hidden></label><span class="msg" id="tsFMsg"></span></div>
+      <div id="tsOut"></div>
     </div>
     <div class="panel" id="gDet" data-sub="thang" hidden>
       <div class="acts"><div style="flex:1;min-width:200px"><h2 id="gName" style="margin:0;font-size:20px"></h2><span class="msg" id="gDMsg"></span></div><button class="btn" id="gPdf" type="button">Xuất báo cáo tháng PDF</button></div>
@@ -1154,10 +1165,11 @@ function renderDay(){
 function stuRow(c, s){
   const SV = studentsOf(c);
   if (!SV.length) return `<div class="fl"><span>Sĩ số có mặt</span><input type="number" min="0" max="99" data-f="n" data-c="${esc(c.id)}" value="${s&&s.n!=null?esc(s.n):''}" aria-label="Sĩ số"></div>`;
-  const P = new Set(s && Array.isArray(s.present) ? s.present : []), k = SV.filter(x=>P.has(x)).length;
+  const P = new Set(s && Array.isArray(s.present) ? s.present : []), k = SV.filter(x=>P.has(x)).length, W = new Set(s && Array.isArray(s.nohw) ? s.nohw.filter(x=>P.has(x)) : []);
   return `<div class="fl" style="align-items:flex-start"><span style="padding-top:8px">Học sinh có mặt</span><div style="flex:1;min-width:0">
     <div class="tch">${SV.map(n=>`<button type="button" data-st="${esc(n)}" data-c="${esc(c.id)}" aria-pressed="${P.has(n)}">${P.has(n)?'✓ ':''}${esc(n)}</button>`).join('')}</div>
     <div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap"><span class="hint" style="margin:0">Có mặt <b>${k}/${SV.length}</b>${s && !Array.isArray(s.present) ? ' · chưa tích em nào' : ''}</span><button class="mini" type="button" data-stall="${esc(c.id)}">${k>=SV.length?'Bỏ tích cả lớp':'Tích cả lớp'}</button></div>
+    ${k?`<div class="hwl">Chưa làm bài tập buổi trước${W.size?` (${W.size} em)`:''}</div><div class="tch hw">${SV.filter(x=>P.has(x)).map(n=>`<button type="button" data-hw="${esc(n)}" data-c="${esc(c.id)}" aria-pressed="${W.has(n)}">${W.has(n)?'✗ ':''}${esc(n)}</button>`).join('')}</div>`:''}
   </div></div>`;
 }
 function sessOf(cid){ return D.sessions.find(x=>x.cid===cid); }
@@ -1171,9 +1183,11 @@ function toggleClass(cid){
 $('dClasses').addEventListener('click', e=>{
   const t=e.target.closest('[data-tog]'); if (t){ toggleClass(t.dataset.tog); return; }
   const st=e.target.closest('[data-st]');
-  if (st){ const s=sessOf(st.dataset.c); if (!s) return; const P=new Set(Array.isArray(s.present)?s.present:[]); P.has(st.dataset.st)?P.delete(st.dataset.st):P.add(st.dataset.st); s.present=[...P]; s.n=s.present.length; changed(); return; }
+  if (st){ const s=sessOf(st.dataset.c); if (!s) return; const P=new Set(Array.isArray(s.present)?s.present:[]); P.has(st.dataset.st)?P.delete(st.dataset.st):P.add(st.dataset.st); s.present=[...P]; s.n=s.present.length; if (Array.isArray(s.nohw)) s.nohw=s.nohw.filter(x=>P.has(x)); changed(); return; }
+  const hw=e.target.closest('[data-hw]');
+  if (hw){ const s=sessOf(hw.dataset.c); if (!s) return; const W=new Set(Array.isArray(s.nohw)?s.nohw:[]); W.has(hw.dataset.hw)?W.delete(hw.dataset.hw):W.add(hw.dataset.hw); s.nohw=[...W].filter(x=>(s.present||[]).includes(x)); changed(); return; }
   const sa=e.target.closest('[data-stall]');
-  if (sa){ const s=sessOf(sa.dataset.stall); if (!s) return; const SV=studentsOf(classes[s.cid]||{}); const all=SV.every(x=>(s.present||[]).includes(x)); s.present = all ? [] : [...SV]; s.n=s.present.length; changed(); return; }
+  if (sa){ const s=sessOf(sa.dataset.stall); if (!s) return; const SV=studentsOf(classes[s.cid]||{}); const all=SV.every(x=>(s.present||[]).includes(x)); s.present = all ? [] : [...SV]; s.n=s.present.length; if (Array.isArray(s.nohw)) s.nohw=s.nohw.filter(x=>s.present.includes(x)); changed(); return; }
   const b=e.target.closest('button[data-f]'); if (!b) return; const s=sessOf(b.dataset.c); if (!s) return;
   if (b.dataset.f==='kind') s.kind = s.kind===b.dataset.v ? ((classes[s.cid]?.teachers||[]).includes(myMail())?'main':'sub') : b.dataset.v; if (b.dataset.f==='h') s.h=+b.dataset.v; changed();
 });
@@ -1330,7 +1344,8 @@ const HC={X:'Có mặt',M:'Đi muộn',B:'Có mặt, chưa làm BTVN',P:'Nghỉ 
 // trạng thái 1 em trong 1 buổi: 'on' | 'off' | 'wait' (cô chưa tích) | null (không tính: chưa vào lớp, học thử, để trống)
 function ST(s,n){ if (s.hist){ const c=(s.codes||{})[n]; return (c==='X'||c==='M'||c==='B')?'on':(c==='P'||c==='K')?'off':null; }
   return !Array.isArray(s.present)?'wait':s.present.includes(n)?'on':'off'; }
-function stLabel(s,n){ const t=ST(s,n); if (s.hist && t) return HC[(s.codes||{})[n]]; return t==='wait'?'Cô chưa tích':t==='on'?'Có mặt':t==='off'?'Nghỉ':'—'; }
+const HW=(s,n)=> s.hist ? (s.codes||{})[n]==='B' : Array.isArray(s.nohw) && s.nohw.includes(n) && ST(s,n)==='on';
+function stLabel(s,n){ const t=ST(s,n); if (s.hist && t) return HC[(s.codes||{})[n]]; return t==='wait'?'Cô chưa tích':t==='on'?(HW(s,n)?'Có mặt, chưa làm BTVN':'Có mặt'):t==='off'?'Nghỉ':'—'; }
 function attAll(cid){ const c=classes[cid]||{}, all=[];
   for (const d of Object.values(aDocs||{})) for (const s of d.sessions||[]) if (s.cid===cid && taught(s)) all.push(Object.assign({date:d.date, tname:d.name}, s));
   const have=new Set(all.map(s=>s.date)), H=(Array.isArray(c.hist)?c.hist:[]).filter(h=>h&&typeof h==='object');
@@ -1362,41 +1377,41 @@ function renderAtt(){
   aStu = null;
   const tag=s=>`${s.nd?'chưa ghi ngày':String(s.date).slice(8,10)+'/'+String(s.date).slice(5,7)}${s.lname?' ('+s.lname+')':''}`;
   const bar=p=>`<span class="abar"><i style="width:${p}%;background:${p>=90?'var(--g)':p>=75?'#E0A100':'#c0392b'}"></i></span>`;
-  const rows=names.map(n=>{ const mine=rec.filter(s=>(!J[n] || s.date>=J[n]) && ['on','off'].includes(ST(s,n))), off=mine.filter(s=>ST(s,n)==='off'), on=mine.length-off.length, p=mine.length?Math.round(on*100/mine.length):0;
-    return `<tr class="click" data-stu="${esc(n)}" tabindex="0" title="Bấm để xem chi tiết"><td><b>${esc(n)}</b>${J[n]?`<br><small style="color:var(--mut)">vào lớp ${esc(vnDate(J[n]))}</small>`:''}${SV.includes(n)?'':'<br><small style="color:var(--mut)">không còn trong danh sách lớp</small>'}</td><td class="r">${on}</td><td class="r"${off.length?' style="color:#c0392b;font-weight:700"':''}>${off.length}</td><td><span class="apct">${bar(p)}<b>${mine.length?p+'%':'—'}</b></span></td><td>${off.length?esc(off.map(tag).join(', ')):'—'}</td><td class="r achev" aria-hidden="true">›</td></tr>`; }).join('');
+  const rows=names.map(n=>{ const mine=rec.filter(s=>(!J[n] || s.date>=J[n]) && ['on','off'].includes(ST(s,n))), off=mine.filter(s=>ST(s,n)==='off'), on=mine.length-off.length, p=mine.length?Math.round(on*100/mine.length):0, hwn=mine.filter(s=>HW(s,n)).length;
+    return `<tr class="click" data-stu="${esc(n)}" tabindex="0" title="Bấm để xem chi tiết"><td><b>${esc(n)}</b>${J[n]?`<br><small style="color:var(--mut)">vào lớp ${esc(vnDate(J[n]))}</small>`:''}${SV.includes(n)?'':'<br><small style="color:var(--mut)">không còn trong danh sách lớp</small>'}</td><td class="r">${on}</td><td class="r"${off.length?' style="color:#c0392b;font-weight:700"':''}>${off.length}</td><td class="r"${hwn?' style="color:#C2570C;font-weight:700"':''}>${hwn}</td><td><span class="apct">${bar(p)}<b>${mine.length?p+'%':'—'}</b></span></td><td>${off.length?esc(off.map(tag).join(', ')):'—'}</td><td class="r achev" aria-hidden="true">›</td></tr>`; }).join('');
   out.innerHTML = `<p class="hint" style="margin:0 0 8px">${rec.length} buổi đã tích học sinh${noRec?` · <b style="color:#B8590B">${noRec} buổi cô chưa tích học sinh nên chưa tính vào bảng</b>`:''}${rec.length?' · Bấm vào tên một em để xem chi tiết'+(isMgr?', đặt ngày vào lớp':'')+' và xuất PDF':''}</p>`
-    + (rec.length ? `<table class="tbl"><thead><tr><th>Học sinh</th><th class="r">Có mặt</th><th class="r">Nghỉ</th><th>Tỉ lệ đi học</th><th>Buổi nghỉ</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="empty2">Chưa có buổi nào được tích học sinh.</p>');
+    + (rec.length ? `<table class="tbl"><thead><tr><th>Học sinh</th><th class="r">Có mặt</th><th class="r">Nghỉ</th><th class="r">Chưa làm BTVN</th><th>Tỉ lệ đi học</th><th>Buổi nghỉ</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="empty2">Chưa có buổi nào được tích học sinh.</p>');
 }
 function stuData(c, n, all, ss){
   const J=(c.joins||{})[n]||'', mine=ss.filter(s=>(!J || s.date>=J) && ST(s,n)!==null), rec=mine.filter(s=>['on','off'].includes(ST(s,n)));
   const on=rec.filter(s=>ST(s,n)==='on').length, off=rec.length-on, p=rec.length?Math.round(on*100/rec.length):0;
   const first=all.find(s=>(!J || s.date>=J) && ST(s,n)!==null), lastCls=all[all.length-1], lastOn=[...all].reverse().find(s=>ST(s,n)==='on'&&(!J||s.date>=J));
   const firstSeen=all.find(s=>ST(s,n)==='on');
-  return {J, mine, rec, on, off, p, first, lastCls, lastOn, firstSeen, noRec:mine.length-rec.length};
+  return {J, mine, rec, on, off, p, first, lastCls, lastOn, firstSeen, noRec:mine.length-rec.length, hw:rec.filter(s=>HW(s,n)).length};
 }
 const sesLbl = s => s ? `${s.lname||'Buổi '+s.no} · ${vnDate(s.date)}` : '—';
 function renderStu(out, c, n, all, ss, inList, m){
   const D=stuData(c, n, all, ss), col=D.p>=90?'var(--g)':D.p>=75?'#E0A100':'#c0392b';
-  const st=s=>{ const t=ST(s,n); return `<span class="ast ${t==='on'?'ok':t==='off'?'no':'wait'}">${esc(stLabel(s,n))}</span>`; };
-  const dots=D.mine.map(s=>`<i class="${({on:'ok',off:'no'})[ST(s,n)]||'wait'}" title="${esc(vnDate(s.date)+(s.lname?' · '+s.lname:''))}"></i>`).join('');
+  const st=s=>{ const t=ST(s,n); return `<span class="ast ${t==='on'?(HW(s,n)?'hw':'ok'):t==='off'?'no':'wait'}">${esc(stLabel(s,n))}</span>`; };
+  const dots=D.mine.map(s=>`<i class="${ST(s,n)==='on'&&HW(s,n)?'hw':({on:'ok',off:'no'})[ST(s,n)]||'wait'}" title="${esc(vnDate(s.date)+(s.lname?' · '+s.lname:''))}"></i>`).join('');
   const opts=`<option value="">Từ buổi đầu tiên của lớp</option>`+all.map(s=>`<option value="${esc(s.date)}"${s.date===D.J?' selected':''}>${esc(sesLbl(s))}</option>`).join('')+(D.J&&!all.some(s=>s.date===D.J)?`<option value="${esc(D.J)}" selected>${esc(vnDate(D.J))}</option>`:'');
   out.innerHTML = `<div class="stubar"><button class="mini aback" type="button" data-aback>‹ Cả lớp</button><span class="msg" data-pmsg style="margin-left:auto"></span><button class="btn" type="button" data-spdf>Xuất PDF gửi phụ huynh</button></div>
   <div class="astu"><div class="av" aria-hidden="true">${esc(String(n).trim().split(/\s+/).pop().charAt(0).toUpperCase())}</div><div><h3>${esc(n)}</h3><small>${esc(c.name||'')}${c.center?' · '+esc(c.center):''} · ${m?'Tháng '+esc(mLabel(m)):'Cả khóa'}${inList?'':' · không còn trong danh sách lớp'}</small></div></div>
   ${isMgr?`<div class="sjoin"><label><span>Vào lớp từ buổi</span><select data-join aria-label="Vào lớp từ buổi">${opts}</select></label>${D.firstSeen&&D.firstSeen.date!==(D.J||(all[0]||{}).date)?`<button class="mini" type="button" data-joinfs="${esc(D.firstSeen.date)}">Lấy buổi đầu em có mặt (${esc(vnDate(D.firstSeen.date))})</button>`:''}<span class="msg" data-jmsg></span></div>`:''}
   <div class="sfacts"><div><span>Vào lớp</span><b>${esc(sesLbl(D.first))}</b></div><div><span>Lớp đã học đến</span><b>${esc(sesLbl(D.lastCls))}</b></div><div><span>Buổi gần nhất em đi học</span><b>${esc(sesLbl(D.lastOn))}</b></div></div>
-  <div class="kpis" style="margin:14px 0"><div><b>${D.mine.length}</b><span>Số buổi từ khi vào lớp${m?' (trong tháng)':''}</span></div><div><b>${D.on}</b><span>Buổi đi học</span></div><div><b style="color:${D.off?'#c0392b':'var(--g)'}">${D.off}</b><span>Buổi nghỉ</span></div><div><b style="color:${col}">${D.rec.length?D.p+'%':'—'}</b><span>Tỉ lệ đi học</span></div></div>
-  ${D.mine.length?`<div class="adots" aria-label="Các buổi theo thứ tự">${dots}</div><p class="hint" style="margin:6px 0 14px"><span class="ast ok">Có mặt</span> <span class="ast no">Nghỉ</span> <span class="ast wait">Cô chưa tích</span>${D.noRec?` · ${D.noRec} buổi cô chưa tích nên chưa tính vào tỉ lệ`:''}</p>`:''}
+  <div class="kpis k5" style="margin:14px 0"><div><b>${D.mine.length}</b><span>Số buổi từ khi vào lớp${m?' (trong tháng)':''}</span></div><div><b>${D.on}</b><span>Buổi đi học</span></div><div><b style="color:${D.off?'#c0392b':'var(--g)'}">${D.off}</b><span>Buổi nghỉ</span></div><div><b style="color:${D.hw?'#C2570C':'var(--g)'}">${D.hw}</b><span>Buổi chưa làm BTVN</span></div><div><b style="color:${col}">${D.rec.length?D.p+'%':'—'}</b><span>Tỉ lệ đi học</span></div></div>
+  ${D.mine.length?`<div class="adots" aria-label="Các buổi theo thứ tự">${dots}</div><p class="hint" style="margin:6px 0 14px"><span class="ast ok">Có mặt</span> <span class="ast hw">Chưa làm BTVN</span> <span class="ast no">Nghỉ</span> <span class="ast wait">Cô chưa tích</span>${D.noRec?` · ${D.noRec} buổi cô chưa tích nên chưa tính vào tỉ lệ`:''}</p>`:''}
   ${D.mine.length?`<table class="tbl"><thead><tr><th class="r">STT</th><th>Ngày</th><th>Bài học</th><th>Hình thức</th><th>Cô dạy</th><th>Điểm danh</th></tr></thead><tbody>${D.mine.map((s,i)=>`<tr><td class="r">${i+1}</td><td>${esc(vnDate(s.date))}</td><td>${esc(s.lname||'—')}</td><td>${esc(KN[s.kind]||'')}</td><td>${esc(s.tname||'')}</td><td>${st(s)}</td></tr>`).join('')}</tbody></table>`:'<p class="empty2">Chưa có buổi học nào trong khoảng này.</p>'}
   <div class="mpw" data-spw hidden><div class="mpb"><div class="mrep" data-srep></div></div></div>`;
 }
 function stuReportHtml(c, n, D, m){
-  const st=s=>{ const t=ST(s,n); return t==='on'?`<b style="color:#009346">${esc(stLabel(s,n))}</b>`:t==='off'?`<b style="color:#c0392b">${esc(stLabel(s,n))}</b>`:'<span style="color:#9ca3af">Chưa điểm danh</span>'; };
+  const st=s=>{ const t=ST(s,n); return t==='on'?`<b style="color:${HW(s,n)?'#C2570C':'#009346'}">${esc(stLabel(s,n))}</b>`:t==='off'?`<b style="color:#c0392b">${esc(stLabel(s,n))}</b>`:'<span style="color:#9ca3af">Chưa điểm danh</span>'; };
   const today=new Date(), td=`${String(today.getDate()).padStart(2,'0')}/${String(today.getMonth()+1).padStart(2,'0')}/${today.getFullYear()}`;
   return `<div class="hdr"><div style="display:flex;align-items:center;gap:10px"><img src="${LOGO}" alt=""><span style="font-size:24px;font-weight:700;color:#009346">Turtle Learn</span></div><div><h1>BÁO CÁO CHUYÊN CẦN</h1><div class="sub">ATTENDANCE REPORT</div></div></div>
   <div class="info"><div><div class="k">Học sinh</div><div class="v">${esc(n)}</div></div><div><div class="k">Lớp</div><div class="v">${esc(c.name||'—')}</div></div><div><div class="k">Cơ sở</div><div class="v">${esc(c.center||'—')}</div></div></div>
   <div class="info" style="margin-top:8px"><div><div class="k">Vào lớp từ</div><div class="v">${esc(sesLbl(D.first))}</div></div><div><div class="k">Lớp đã học đến</div><div class="v">${esc(sesLbl(D.lastCls))}</div></div><div><div class="k">Thời gian báo cáo</div><div class="v">${m?'Tháng '+esc(mLabel(m)):'Từ khi vào lớp đến nay'}</div></div></div>
   <h3><i>01</i>Tổng quan</h3>
-  <div class="kp avoid"><div><b>${D.mine.length}</b>Số buổi của lớp</div><div><b>${D.on}</b>Buổi em đi học</div><div><b style="color:${D.off?'#c0392b':'#009346'}">${D.off}</b>Buổi em nghỉ</div><div><b>${D.rec.length?D.p+'%':'—'}</b>Tỉ lệ đi học</div></div>
+  <div class="kp avoid"><div><b>${D.mine.length}</b>Số buổi của lớp</div><div><b>${D.on}</b>Buổi em đi học</div><div><b style="color:${D.off?'#c0392b':'#009346'}">${D.off}</b>Buổi em nghỉ</div><div><b style="color:${D.hw?'#C2570C':'#009346'}">${D.hw}</b>Buổi chưa làm BTVN</div><div><b>${D.rec.length?D.p+'%':'—'}</b>Tỉ lệ đi học</div></div>
   ${D.lastOn?`<p style="font-size:12px;margin:8px 0 0">Buổi gần nhất em đi học: <b>${esc(sesLbl(D.lastOn))}</b></p>`:''}
   <h3><i>02</i>Chi tiết từng buổi</h3>
   <table><thead><tr><th style="text-align:right;width:36px">STT</th><th>Ngày</th><th>Bài học</th><th>Giáo viên</th><th>Điểm danh</th></tr></thead><tbody>${D.mine.length?D.mine.map((s,i)=>`<tr class="avoid"><td class="r">${i+1}</td><td>${esc(vnDate(s.date))}</td><td>${esc(s.lname||'—')}</td><td>${esc(s.tname||'')}</td><td>${st(s)}</td></tr>`).join(''):'<tr><td colspan="5" class="e">Chưa có buổi học</td></tr>'}</tbody></table>
@@ -1556,13 +1571,14 @@ function watchMonth(){
   if (gUnsub) gUnsub(); gDocs={};
   gUnsub = onSnapshot(query(collection(fdb,'days'), where('month','==',$('gMonth').value)), snap=>{ gDocs={}; for (const d of snap.docs) gDocs[d.id]=d.data(); renderMonth(); }, err=>{ $('gMsg').textContent='Không tải được ('+(err.code||'lỗi')+').'; });
   unsubs.push(()=>gUnsub&&gUnsub());
+  watchTs();
 }
 $('gMonth').addEventListener('change', ()=>{ gSel=null; $('gDet').hidden=true; watchMonth(); });
 $('gCenter').addEventListener('change', renderMonth);
 function byTeacher(){
   const g={};
   for (const m of (access.teachers||[]).map(x=>String(x).toLowerCase())) g[m]={};
-  for (const d of Object.values(gDocs)){ const m=(d.email||'').toLowerCase(); (g[m]=g[m]||{})[d.date]=d; }
+  for (const d of allDays()){ const m=(d.email||'').toLowerCase(); (g[m]=g[m]||{})[d.date]=d; }
   return g;
 }
 function profileOf(m, docs){ const last=Object.values(docs).slice(-1)[0]||{}; return {email:m, name:staff[m]?.name||last.name||m, center:staff[m]?.center||last.center||''}; }
@@ -1571,7 +1587,7 @@ function renderMonth(){
   const rows=Object.entries(g).map(([m,docs])=>[m,profileOf(m,docs),aggregate(docs, repsOf(m,$('gMonth').value))]).filter(([,p])=>!fc||p.center===fc).sort((a,b)=>String(a[1].center+a[1].name).localeCompare(String(b[1].center+b[1].name)));
   $('gTable').innerHTML = rows.length ? `<thead><tr><th>Giáo viên</th><th>Cơ sở</th><th class="r">Buổi</th><th class="r">Giờ</th><th class="r">Lớp</th><th class="r">Việc khác</th><th class="r">Test</th></tr></thead><tbody>${rows.map(([m,p,A])=>`<tr class="click" data-g="${esc(m)}" aria-current="${gSel===m}"><td><b>${esc(p.name)}</b></td><td>${esc(p.center)}</td><td class="r">${A.done.length}</td><td class="r">${fmtH(A.hours)}</td><td class="r">${A.nClass}</td><td class="r">${Object.values(A.tasks).reduce((a,x)=>a+x.length,0)}</td><td class="r">${A.testN||0} ca${A.phieu?` <small>(${A.phieu} phiếu)</small>`:''}</td></tr>`).join('')}</tbody>` : '<tbody><tr><td class="empty2">Chưa có dữ liệu tháng này.</td></tr></tbody>';
   if (gSel) showTeacher(gSel);
-  renderPay();
+  renderPay(); tsNote();
 }
 const vnd = n => (Math.round(+n||0)).toLocaleString('vi-VN') + ' đ';
 const payKey = () => 'pay_' + $('gMonth').value;
@@ -1621,7 +1637,7 @@ $('gPdf').addEventListener('click', ()=>{ if(!gSel) return; const docs=byTeacher
 $('gCsv').addEventListener('click', ()=>{
   const q=v=>`"${String(v??'').replace(/"/g,'""')}"`, fc=$('gCenter').value;
   const lines=[['Ngày','Giáo viên','Email','Cơ sở GV','Lớp','Cơ sở lớp','Bài','Hình thức','Sĩ số','Giờ'].map(q).join(',')];
-  const ds=Object.values(gDocs).filter(d=>!fc||(staff[(d.email||'').toLowerCase()]?.center||d.center)===fc).sort((a,b)=>a.date.localeCompare(b.date));
+  const ds=allDays().filter(d=>!fc||(staff[(d.email||'').toLowerCase()]?.center||d.center)===fc).sort((a,b)=>a.date.localeCompare(b.date));
   for (const d of ds){ const who=[vnDate(d.date), staff[d.email]?.name||d.name, d.email, d.center];
     for (const s of d.sessions||[]) lines.push([...who, s.cname, s.ccenter, s.lname, KN[s.kind], s.n??'', taught(s)?s.h:''].map(q).join(','));
     if (testOf(d) && (d.testN||d.testH)) lines.push([...who,'Test đầu vào','','',`${d.testN??0} ca`,'Test đầu vào','',d.testH??''].map(q).join(','));
@@ -1629,6 +1645,174 @@ $('gCsv').addEventListener('click', ()=>{
   const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`Diem_danh_${$('gMonth').value}.csv`; a.click();
   $('gMsg').textContent=`Đã tải ${lines.length-1} dòng.`;
 });
+/* ---------- quản lý: nhập chấm công từ file báo cáo công việc ---------- */
+let tsDocs = {}, tsUnsub = null, tsRows = [], tsWarn = [], tsGroups = {}, tsTeach = {}, tsMonths = {};
+function watchTs(){
+  if (tsUnsub) tsUnsub(); tsDocs={};
+  tsUnsub = onSnapshot(query(collection(fdb,'timesheet'), where('month','==',$('gMonth').value)), snap=>{ tsDocs={}; for (const d of snap.docs) tsDocs[d.id]=d.data(); renderMonth(); }, ()=>{});
+  unsubs.push(()=>tsUnsub&&tsUnsub());
+}
+// ngày công nhập từ file, đổi thành dạng giống một ngày cô tự chấm; ngày cô đã chấm trên trang thì giữ ngày trên trang
+function allDays(){
+  const real=Object.values(gDocs), have=new Set(real.map(d=>(d.email||'').toLowerCase()+'|'+d.date)), out=[...real];
+  for (const t of Object.values(tsDocs)){
+    const m=String(t.email||'').toLowerCase(), byDate={};
+    for (const it of t.items||[]) (byDate[it.d]=byDate[it.d]||[]).push(it);
+    for (const [date, its] of Object.entries(byDate)){
+      if (have.has(m+'|'+date)) continue;
+      const d={email:m, name:staff[m]?.name||t.name||m, center:staff[m]?.center||'', date, month:date.slice(0,7), sessions:[], tasks:[], imp:true};
+      let tn=0, th=0, oh=0; const ot=[];
+      for (const it of its){
+        if (it.k==='test'){ tn++; th+=+it.h||0; continue; }
+        if (it.k==='other'){ oh+=+it.h||0; if (it.n) ot.push(it.n); continue; }
+        const c=it.c&&classes[it.c];
+        d.sessions.push({cid:c?it.c:'__imp_'+impKey(it.n||'lớp'), cname:c?c.name:(it.n||'Lớp'), ccenter:c?(c.center||''):'', h:+it.h||0, kind:it.k==='sub'?'sub':'main', lname:it.l||'', n:null});
+      }
+      if (tn){ d.tasks=['testdv']; d.testN=tn; d.testH=Math.round(th*100)/100; }
+      if (oh){ d.other=true; d.otherH=Math.round(oh*100)/100; d.otherT=[...new Set(ot)].join(', '); }
+      out.push(d);
+    }
+  }
+  return out;
+}
+function tsNote(){
+  const el=$('tsNow'); if (!el) return;
+  const n=Object.keys(tsDocs).length, days=allDays().filter(d=>d.imp).length;
+  el.innerHTML = n ? `Tháng ${esc(mLabel($('gMonth').value))} có ${days} ngày công lấy từ file chấm công đã nhập (${n} cô). <button class="mini" id="tsDel" type="button">Bỏ dữ liệu đã nhập của tháng này</button>` : '';
+}
+const tsSerialDate=n=>{ const d=new Date(Date.UTC(1899,11,30)+Math.round(n)*864e5); return `${d.getUTCFullYear()}-${p2(d.getUTCMonth()+1)}-${p2(d.getUTCDate())}`; };
+function tsDate(v){
+  if (typeof v==='number' && v>20000 && v<80000) return tsSerialDate(Math.floor(v));
+  if (isD(v) && !isNaN(v)) return impDate(v);
+  const t=String(v??'').trim(); if (/^\d{5}(\.\d+)?$/.test(t)) return tsSerialDate(Math.floor(+t));
+  const m=t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/); if (m) return impDate(`${m[1]}/${m[2]}/${m[3]}`);
+  return impDate(t.split(' ')[0]); }
+function tsTime(v){ // số phút trong ngày
+  if (typeof v==='number' && v>=0){ const f=v%1; return Math.round(f*1440)%1440 || (v>=1?0:Math.round(v*1440)); }
+  if (isD(v) && !isNaN(v)) return v.getHours()*60+v.getMinutes();
+  const t=String(v??'').trim(); if (/^\d*\.\d+$/.test(t)) return tsTime(+t);
+  const m=t.match(/(\d{1,2})\s*[:hg]\s*(\d{1,2})?/i); if (!m) return null; let h=+m[1], mi=+(m[2]||0);
+  if (/pm|ch/i.test(t) && h<12) h+=12; if (h>23||mi>59) return null; return h*60+mi; }
+const hhmm=n=>`${p2(Math.floor(n/60)%24)}:${p2(n%60)}`;
+function tsKind(cname, lesson, mode){
+  const c=fold(cname), l=fold(lesson), md=fold(mode);
+  if (/\btest\b|kiem tra dau vao/.test(c) || (/cong viec khac/.test(md) && /\btest\b/.test(l))) return 'test';
+  if (/hoc thu|day thu|demo/.test(c) || /^(day|hoc) thu\b/.test(l.trim())) return 'trial';
+  if (/day thay/.test(c)) return 'sub';
+  if (/cong viec khac/.test(md)) return 'other';
+  return 'main'; }
+function tsClean(cname){ return String(cname||'').replace(/\(.*?\)/g,' ').replace(/:.*$/,' ').replace(/\b20\d\d\s*[-–]\s*20\d\d\b/g,' ').replace(/[.\s]+$/,'').replace(/\s+/g,' ').trim(); }
+function tsPlaceCode(cname){
+  const f=fold(tsClean(cname)).replace(/moz/g,'mo').replace(/day thay/g,' ');
+  const code=(f.match(/\b(\d{4})\b/)||[])[1]||'', place=['hoang ngan','dai mo','online'].find(p=>f.includes(p))||'';
+  const rest=f.replace(/\b(ttl|lop)\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
+  return {code, place, key: place||code ? [place,code].filter(Boolean).join(' ') : rest}; }
+function tsParse(R){
+  tsRows=[]; tsWarn=[];
+  const hi=R.findIndex(r=>(r||[]).some(x=>/giờ bắt đầu/i.test(String(x))) && (r||[]).some(x=>/^ngày/i.test(String(x).trim())));
+  if (hi<0) return false;
+  const H=R[hi].map(x=>String(x??'').trim()), f=re=>H.findIndex(x=>re.test(x));
+  const C={ts:f(/dấu thời gian|timestamp/i), em:f(/email/i), nm:f(/họ và tên|họ tên/i), d:f(/^ngày/i), md:f(/hình thức/i), s:f(/giờ bắt đầu/i), e:f(/giờ kết thúc/i), c:f(/tên lớp|^lớp/i), no:f(/buổi/i)};
+  const seen={};
+  for (let r=hi+1;r<R.length;r++){
+    const row=R[r]||[], g=k=>C[k]>=0?row[C[k]]:'', gs=k=>String(g(k)??'').trim();
+    if (!row.some(x=>String(x??'').trim())) continue;
+    const who=gs('nm')||gs('em')||'?', tsd=C.ts>=0?tsDate(g('ts')):null;
+    let date=tsDate(g('d')); const at=`Dòng ${r+1} (${who}${date?', '+vnDate(date):''})`;
+    if (!date){ tsWarn.push(`${at}: không đọc được ngày dạy, đã bỏ qua`); continue; }
+    if (tsd && Math.abs(new Date(date)-new Date(tsd))>200*864e5){ const nd=tsd.slice(0,4)+date.slice(4); tsWarn.push(`${at}: ngày dạy ghi năm ${date.slice(0,4)}, trang lấy năm ${tsd.slice(0,4)} theo ngày gửi báo cáo`); date=nd; }
+    let s=tsTime(g('s')), e=tsTime(g('e'));
+    if (s==null||e==null){ tsWarn.push(`${at}: thiếu giờ bắt đầu hoặc giờ kết thúc, đã bỏ qua`); continue; }
+    if (e<=s){ if (e+720>s){ tsWarn.push(`${at}: giờ kết thúc ${hhmm(e)} trước giờ bắt đầu ${hhmm(s)}, trang tính là kết thúc lúc ${hhmm(e+720)}`); e+=720; } else { tsWarn.push(`${at}: giờ kết thúc ${hhmm(e)} trước giờ bắt đầu ${hhmm(s)}, đã bỏ qua`); continue; } }
+    const h=Math.round((e-s)/60*100)/100; if (h>4) tsWarn.push(`${at}: buổi dài ${fmtH(h)} giờ (${hhmm(s)}–${hhmm(e)}), chị xem lại`);
+    const cname=gs('c'), lesson=gs('no'), mode=gs('md'), kind=tsKind(cname, lesson, mode);
+    const em=gs('em').toLowerCase(), tk=em||fold(gs('nm'));
+    const pc=tsPlaceCode(cname), gk = kind==='trial'?'trial|': kind==='test'?'test|': kind==='other'?'other|': kind+'|'+pc.key;
+    const rec={r:r+1, tk, em, name:gs("nm"), date, s, e, h, kind, cname, lesson, gk, pc, at, ts:+g('ts')||r};
+    const dk=[tk,date,s,fold(cname)].join('|');
+    if (seen[dk]!=null){ const o=tsRows[seen[dk]]; tsWarn.push(`${at}: gửi trùng báo cáo cùng giờ ${hhmm(s)}, trang chỉ tính một lần`); if (rec.ts>=o.ts) tsRows[seen[dk]]=rec; continue; }
+    seen[dk]=tsRows.length; tsRows.push(rec);
+  }
+  // nhóm tên lớp
+  const cls=Object.values(classes), ck=c=>impKey((c.name||'')+' '+(c.center||'')).replace(/moz/g,'mo');
+  const old=tsGroups; tsGroups={};
+  for (const x of tsRows){ const g=tsGroups[x.gk]=tsGroups[x.gk]||{gk:x.gk, kind:x.kind==='trial'?'main':x.kind, trial:x.kind==='trial', pc:x.pc, n:0, names:{}}; g.n++; const nm=tsClean(x.cname)||x.cname; g.names[nm]=(g.names[nm]||0)+1; }
+  for (const g of Object.values(tsGroups)){
+    g.label = g.trial?'Học thử': g.kind==='test'?'Test đầu vào': g.kind==='other'?'Công việc khác': Object.entries(g.names).sort((a,b)=>b[1]-a[1])[0][0];
+    g.cid='';
+    if ((g.kind==='main'||g.kind==='sub') && !g.trial && g.pc.code){ const hit=cls.filter(c=>{ const k=ck(c); return k.includes(g.pc.code) && (!g.pc.place || k.includes(g.pc.place)); }); if (hit.length===1) g.cid=hit[0].id; }
+    if (old[g.gk]){ g.cid=old[g.gk].cid; g.kind=old[g.gk].kind; }
+  }
+  // giáo viên
+  const em=staffEmails(); tsTeach={};
+  for (const x of tsRows){ const t=tsTeach[x.tk]=tsTeach[x.tk]||{tk:x.tk, em:x.em, names:{}, n:0, to:''}; t.n++; t.names[x.name]=(t.names[x.name]||0)+1; }
+  for (const t of Object.values(tsTeach)){ t.name=Object.entries(t.names).sort((a,b)=>b[1]-a[1])[0][0]; t.to = em.includes(t.em) ? t.em : impTeacher(t.name); }
+  tsMonths={}; for (const x of tsRows) tsMonths[x.date.slice(0,7)]=true;
+  return true; }
+function tsItems(){ // {email: {month: [items]}}
+  const out={};
+  for (const x of tsRows){ const t=tsTeach[x.tk], to=t&&t.to; if (!to) continue; const mo=x.date.slice(0,7); if (!tsMonths[mo]) continue;
+    const g=tsGroups[x.gk]; const it={d:x.date, h:x.h, k:g.kind, s:hhmm(x.s), e:hhmm(x.e)};
+    if (g.kind==='main'||g.kind==='sub'){ if (g.cid) it.c=g.cid; it.n = g.cid&&classes[g.cid] ? classes[g.cid].name : g.label; if (x.lesson) it.l=x.lesson.slice(0,80); }
+    else it.n = g.kind==='test'?'Test đầu vào':'Công việc khác';
+    ((out[to]=out[to]||{})[mo]=out[to][mo]||[]).push(it); }
+  for (const o of Object.values(out)) for (const a of Object.values(o)) a.sort((x,y)=>(x.d+x.s).localeCompare(y.d+y.s));
+  return out; }
+const TSK=[['main','Ca dạy'],['sub','Dạy thay'],['test','Test đầu vào'],['other','Việc khác']];
+function renderTs(){
+  const out=$('tsOut'); if (!tsRows.length){ out.innerHTML='<p class="empty2">Không tìm thấy dữ liệu chấm công. File cần có các cột "Ngày dạy", "Giờ bắt đầu", "Giờ kết thúc" và email hoặc họ tên của cô.</p>'; return; }
+  const cls=Object.values(classes).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  const tOpts=sel=>`<option value="">Bỏ qua, không nhập</option>`+staffEmails().map(m=>`<option value="${esc(m)}"${m===sel?' selected':''}>${esc(staff[m]?.name||m)}</option>`).join('');
+  const T=Object.values(tsTeach).sort((a,b)=>b.n-a.n), G=Object.values(tsGroups).sort((a,b)=>b.n-a.n), M=Object.keys(tsMonths).sort();
+  const items=tsItems();
+  const sumRows=[]; for (const [m,o] of Object.entries(items)) for (const mo of Object.keys(o).sort()){ const a=o[mo], ca=a.filter(i=>i.k==='main'||i.k==='sub');
+    sumRows.push(`<tr><td>${esc(staff[m]?.name||m)}</td><td>${esc(mLabel(mo))}</td><td class="r">${ca.length}</td><td class="r">${fmtH(ca.reduce((s,i)=>s+i.h,0))}</td><td class="r">${a.filter(i=>i.k==='test').length}</td><td class="r">${fmtH(a.filter(i=>i.k==='other').reduce((s,i)=>s+i.h,0))}</td></tr>`); }
+  const nItems=Object.values(items).reduce((s,o)=>s+Object.values(o).reduce((a,x)=>a+x.length,0),0);
+  out.innerHTML = `
+  <div class="impc"><h4>Giáo viên trong file</h4><small style="color:var(--mut)">Trang ghép theo email. Cô nào chưa có tài khoản thì chọn tay, hoặc để "Bỏ qua".</small>
+    ${T.map(t=>`<div class="fl"><span>${esc(t.name)} <small style="color:var(--mut);font-weight:600">${esc(t.em)} · ${t.n} dòng</small></span><select data-tst="${esc(t.tk)}" aria-label="Tài khoản của ${esc(t.name)}">${tOpts(t.to)}</select></div>`).join('')}</div>
+  <div class="impc"><h4>Tên lớp trong file</h4><small style="color:var(--mut)">Các cô gõ tên lớp mỗi lần một kiểu, trang gom lại thành ${G.length} nhóm. Chị chọn lớp trên trang cho từng nhóm (không chọn thì giữ tên như trong file) và cách tính.</small>
+    <div style="overflow-x:auto"><table class="tbl tsmap"><thead><tr><th>Trong file</th><th class="r">Dòng</th><th>Ghép vào lớp</th><th>Tính là</th></tr></thead><tbody>${G.map(g=>{ const vs=Object.keys(g.names), cl=g.kind==='main'||g.kind==='sub';
+      return `<tr><td><b>${esc(g.label)}</b>${vs.length>1||vs[0]!==g.label?`<br><small style="color:var(--mut)">${esc(vs.slice(0,4).join(' · '))}${vs.length>4?` · và ${vs.length-4} kiểu khác`:''}</small>`:''}</td><td class="r">${g.n}</td>
+      <td>${cl?`<select data-tsc="${esc(g.gk)}" aria-label="Ghép vào lớp"><option value="">Giữ tên "${esc(g.label)}"</option>${cls.map(c=>`<option value="${esc(c.id)}"${g.cid===c.id?' selected':''}>${esc(c.name)}${c.center?' · '+esc(c.center):''}</option>`).join('')}</select>`:'<small style="color:var(--mut)">Không cần</small>'}</td>
+      <td><select data-tsk="${esc(g.gk)}" aria-label="Tính là">${TSK.map(([k,l])=>`<option value="${k}"${g.kind===k?' selected':''}>${l}</option>`).join('')}</select></td></tr>`; }).join('')}</tbody></table></div></div>
+  <div class="impc"><h4>Tháng nhập</h4><div style="display:flex;flex-wrap:wrap;gap:6px 16px">${M.map(mo=>`<label style="display:flex;gap:6px;align-items:center;font-size:15px"><input type="checkbox" data-tsm="${mo}"${tsMonths[mo]?' checked':''} style="width:18px;height:18px;min-height:0"> Tháng ${esc(mLabel(mo))}</label>`).join('')}</div>
+    <small style="color:var(--mut)">Ngày nào cô đã chấm công ngay trên trang thì trang giữ ngày đó, không lấy từ file, nên không bị tính hai lần.</small></div>
+  <div class="impc"><h4>Sẽ nhập</h4><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Giáo viên</th><th>Tháng</th><th class="r">Ca dạy</th><th class="r">Giờ dạy</th><th class="r">Ca test</th><th class="r">Giờ việc khác</th></tr></thead><tbody>${sumRows.join('')||'<tr><td colspan="6" class="empty2">Chưa có gì để nhập.</td></tr>'}</tbody></table></div>
+    ${tsWarn.length?`<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">${tsWarn.length} chỗ trang đã tự sửa hoặc bỏ qua, chị xem qua</summary><ul class="impw">${tsWarn.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></details>`:''}</div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px"><button class="btn" id="tsGo" type="button"${nItems?'':' disabled'}>Nhập ${nItems} buổi vào bảng lương</button><span class="msg" id="tsMsg">Nhập lại lần nữa sẽ thay dữ liệu đã nhập của cô và tháng đó, không bị trùng.</span></div>`;
+}
+$('tsFile').addEventListener('change', async e=>{
+  const f=e.target.files&&e.target.files[0]; if (!f) return; const fm=$('tsFMsg'); fm.textContent='Đang đọc '+f.name+'…';
+  try{ const X=await loadXLSX(); const wb=X.read(await f.arrayBuffer(), {type:'array'});
+    let ok=false; tsGroups={};
+    for (const sn of wb.SheetNames){ const rows=X.utils.sheet_to_json(wb.Sheets[sn], {header:1, raw:true, defval:''}); if (tsParse(rows)){ ok=true; break; } }
+    fm.textContent = ok ? `Đã đọc ${f.name}: ${tsRows.length} buổi của ${Object.keys(tsTeach).length} cô.` : `Trong ${f.name} không có bảng chấm công.`;
+    renderTs();
+  }catch(err){ fm.textContent='Không đọc được file này. Chị thử tải lại file từ Google Sheets dạng .xlsx.'; }
+  e.target.value='';
+});
+$('tsOut').addEventListener('change', e=>{ const t=e.target;
+  if (t.dataset.tst!=null) tsTeach[t.dataset.tst].to=t.value;
+  else if (t.dataset.tsc!=null) tsGroups[t.dataset.tsc].cid=t.value;
+  else if (t.dataset.tsk!=null) tsGroups[t.dataset.tsk].kind=t.value;
+  else if (t.dataset.tsm!=null) tsMonths[t.dataset.tsm]=t.checked;
+  else return; renderTs(); });
+$('tsOut').addEventListener('click', async e=>{
+  if (!e.target.closest('#tsGo')) return; const msg=$('tsMsg'), go=$('tsGo'), items=tsItems(); let ok=0, n=0;
+  go.disabled=true; msg.textContent='Đang nhập…';
+  try{
+    for (const [m,o] of Object.entries(items)) for (const [mo,a] of Object.entries(o)){
+      await setDoc(doc(fdb,'timesheet',`${m}_${mo}`), {email:m, name:staff[m]?.name||m, month:mo, items:a, at:new Date().toISOString(), by:myMail()}); ok++; n+=a.length; }
+    msg.innerHTML=`<span class="impok">Đã nhập ${n} buổi ✓</span> Chọn tháng ở thanh phía trên để xem bảng lương.`;
+  }catch(err){ msg.textContent=`Đã nhập ${n} buổi, dừng giữa chừng (${err.code||'lỗi'}). Nếu báo thiếu quyền, chị kiểm tra đã dán quy tắc Firestore mới chưa.`; }
+  go.disabled=false; });
+$('payPanel').addEventListener('click', async e=>{
+  if (!e.target.closest('#tsDel')) return; const mo=$('gMonth').value;
+  if (!confirm(`Bỏ toàn bộ chấm công đã nhập từ file của tháng ${mLabel(mo)}? Ngày cô tự chấm trên trang không bị ảnh hưởng.`)) return;
+  try{ for (const id of Object.keys(tsDocs)) await deleteDoc(doc(fdb,'timesheet',id)); $('pMsg').textContent='Đã bỏ dữ liệu nhập của tháng này.'; }
+  catch(err){ $('pMsg').textContent='Không bỏ được ('+(err.code||'lỗi')+').'; } });
+
 new ResizeObserver(()=>{ for (const id of ['gRep','dRep']) fitBox($(id).parentElement); }).observe(document.body);
 
 
@@ -1658,7 +1842,7 @@ else {
   const out = async()=>{ for (const u of unsubs) u(); unsubs=[]; await signOut(auth); };
   $('outBtn').addEventListener('click', out); $('gOut').addEventListener('click', out);
   onAuthStateChanged(auth, async u=>{
-    for (const fn of unsubs) { try{ fn(); }catch(e){} } unsubs=[]; curMonth=''; dayUnsub=null; gUnsub=null; monthDocs={}; gDocs={}; gSel=null; D=null; myInfo={}; staff={};
+    for (const fn of unsubs) { try{ fn(); }catch(e){} } unsubs=[]; curMonth=''; dayUnsub=null; gUnsub=null; tsUnsub=null; tsDocs={}; monthDocs={}; gDocs={}; gSel=null; D=null; myInfo={}; staff={};
     me = u; mine.clear(); all.clear(); sel=null;
     if (!u){ for (const k in curSub) delete curSub[k]; $('gate').hidden=false; $('gOut').hidden=true; $('inBtn').hidden=false; $('who').hidden=true; $('roles').hidden=true; return; }
     const mail=(u.email||'').toLowerCase();

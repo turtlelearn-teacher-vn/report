@@ -357,6 +357,13 @@ textarea{width:100%;min-height:96px;resize:vertical;line-height:1.5}
 .search{width:100%}
 .acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .acts .msg{flex:1;min-width:160px}
+.edbox{margin-top:14px;border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:10px 14px;background:#fafbfa}
+.edbox summary{cursor:pointer;font-weight:600;color:#00733a;list-style:none}
+.edbox summary::-webkit-details-marker{display:none}
+.edgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px;margin-top:12px}
+.edgrid .wide{grid-column:1/-1}
+.edgrid textarea{width:100%;font:inherit;font-size:14px;line-height:1.5;padding:8px 10px;border:1px solid #d6dbd8;border-radius:8px;resize:vertical;box-sizing:border-box}
+@media(max-width:760px){.edgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .edit{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;margin-top:16px}
 @media(max-width:640px){.edit{grid-template-columns:minmax(0,1fr)}}
 .paperwrap{margin-top:18px;background:light-dark(#e9ece7,#0d100e);border-radius:20px;padding:24px;overflow-x:auto}
@@ -369,6 +376,12 @@ body.ro #delBtn,body.ro .acc{display:none!important}
 @media(max-width:1100px){#reportCol{position:static}}
 .paperbox{overflow-x:auto;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.12)}
 #paper{width:794px;background:#fff;color:#1f2937;font-size:12px;line-height:1.45;padding:40px 44px;font-family:"Be Vietnam Pro","Noto Sans SC",sans-serif;color-scheme:light}
+#paper.paged{width:794px;padding:0;background:transparent}
+#paper .a4page{width:794px;height:1122px;box-sizing:border-box;padding:40px 44px 0;background:#fff;position:relative;overflow:hidden;margin:0 auto 18px;box-shadow:0 2px 4px rgba(0,0,0,.06),0 12px 34px rgba(0,0,0,.12)}
+#paper .a4page:last-child{margin-bottom:0}
+#paper .pfoot{position:absolute;left:44px;right:44px;bottom:26px;border-top:1px solid #e5e7eb;padding-top:7px;display:flex;justify-content:space-between;font-size:9.5px;color:#9ca3af}
+#paper.exporting .a4page{margin:0;box-shadow:none}
+.paperbox:has(#paper.paged){box-shadow:none;background:transparent}
 #paper .hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #009346;padding-bottom:12px}
 #paper .hdr img{height:54px}
 #paper .ttl{text-align:right}
@@ -400,7 +413,7 @@ body.ro #delBtn,body.ro .acc{display:none!important}
 #paper .meth ul{margin:4px 0 0;padding-left:16px}
 #paper .note{white-space:pre-wrap;font-size:12px;min-height:40px}
 #paper .sig{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px;text-align:center;font-size:12px}
-#paper .sig .sp{height:56px}
+#paper .sig .sp{height:40px}
 #paper .foot{margin-top:16px;font-size:9.5px;color:#9ca3af;border-top:1px solid #e5e7eb;padding-top:6px;display:flex;justify-content:space-between}
 #paper .avoid{break-inside:avoid;page-break-inside:avoid}
 #paper .empty{color:#9ca3af;font-style:italic}
@@ -692,6 +705,19 @@ label.f input:focus,label.f select:focus,textarea:focus,.search:focus{border-col
           <label class="f">Quản lý chuyên môn ký tên<input id="manager" autocomplete="off"></label>
         </div>
         <p class="hint" id="recAuto"></p>
+        <details id="edBox" class="edbox"><summary>✎ Chỉnh sửa nội dung báo cáo</summary>
+          <div class="edgrid">
+            <label class="f">Họ tên học viên<input id="eName" autocomplete="off"></label>
+            <label class="f">Tuổi / năm sinh<input id="eAge" autocomplete="off"></label>
+            <label class="f">Ngày kiểm tra<input id="eDate" type="date"></label>
+            <label class="f">Hình thức<input id="eMode" autocomplete="off"></label>
+            <label class="f wide">Kết quả bài test (nhận xét của giáo viên)<textarea id="eRes" rows="3"></textarea></label>
+            <label class="f wide">Thái độ học tập (nhận xét của giáo viên)<textarea id="eAtt" rows="3"></textarea></label>
+            <label class="f wide">Ghi chú thêm của giáo viên<textarea id="eNote" rows="2"></textarea></label>
+            <label class="f wide">Đề xuất của Ban chuyên môn<textarea id="eBoard" rows="6"></textarea></label>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn" id="edReset" type="button">Khôi phục nội dung tự động</button><span class="hint" style="margin:0">Sửa trực tiếp trong các ô, báo cáo bên dưới cập nhật ngay và tự lưu.</span></div>
+        </details>
       </div>
       <div class="paperwrap"><div class="paperbox"><div id="paper"></div></div></div>
     </div>
@@ -719,19 +745,29 @@ const LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAWgAAAC1CAYAAAByMmWQ
 const SKB = {nghe:{vn:'Nghe',zh:'听力',c:'#C2570C'},noi:{vn:'Nói',zh:'口语',c:'#B83A64'},doc:{vn:'Đọc',zh:'阅读',c:'#1F6F6B'},viet:{vn:'Viết',zh:'书写',c:'#7A4BA0'},dich:{vn:'Dịch',zh:'翻译',c:'#1E5FA8'}};
 // nhóm câu: [tiêu đề, câu đầu, câu cuối, 'tf' (đạt/chưa) | 'pt' (0-1-2), điểm mỗi câu, số thứ tự hiển thị đầu tiên]
 const SETS = {
-  bo1:{name:'Bộ 1 · Chưa học · Trẻ em (YCT)', track:'YCT', lvl:'Chưa học (tiền YCT 1)', total:20,
-    method:['24 câu, 4 phần: Nghe, Nói, Đọc, Dịch. Mỗi phần 4 điểm, tổng 16 điểm, quy đổi sang thang 20 (nhân 1,25).','Nghe, Đọc: mỗi câu đúng 1 điểm. Nói, Dịch: mỗi câu đạt 0,5 điểm.','Trước bài test, cô dạy nhanh 6 từ: 猫, 狗, 苹果, 水, 谢谢, 你好. Phần Viết sẽ đánh giá ở buổi học đầu tiên.'],
+  bo1:{name:'Placement Test · Beginner 01', track:'YCT', lvl:'Chưa học (tiền YCT 1)', total:100,
+    separate:true,
+    method:['Trước bài test, cô dạy nhanh 6 từ: 猫, 狗, 苹果, 水, 谢谢, 你好. Bài test đo khả năng tiếp thu của con với các từ vừa học.','24 câu: Nghe 4, Nói 8, Đọc 4, Dịch 8. Thang điểm 100, chia đều cho các câu.','Phần Viết đánh giá ở buổi học đầu tiên.','Lớp đề xuất theo lộ trình Turtle Learn: độ tuổi xác định cấp độ bắt đầu (điều kiện đầu vào E0); điểm bài test và thái độ học tập giúp giáo viên điều chỉnh hoạt động phù hợp với con.'],
+    can:{nghe:['Ghi nhớ nhanh âm và nghĩa của từ mới vừa được giới thiệu'], noi:['Bắt chước âm, thanh điệu tiếng Trung rõ ràng','Mạnh dạn phản hồi bằng tiếng Trung khi được hỏi'], doc:['Quan sát và nhận ra hình dạng chữ Hán nhanh'], dich:['Liên hệ nhanh giữa từ tiếng Trung và nghĩa tiếng Việt','Chủ động nhớ lại từ tiếng Trung từ nghĩa tiếng Việt']},
+    home:{nghe:'Cho con nghe bài hát thiếu nhi tiếng Trung 10–15 phút mỗi ngày để con quen dần với âm điệu.',noi:'Khuyến khích con dùng các câu chào hỏi, cảm ơn bằng tiếng Trung vừa làm quen trong buổi đánh giá.',doc:'Cùng con xem tranh ảnh, video hoạt hình có chữ Hán để con làm quen với mặt chữ.',dich:'Cùng con nhắc lại nghĩa các từ đã làm quen (mèo, chó, táo, nước…) qua trò chơi đố vui.',gen:['Trò chuyện với con về việc học tiếng Trung một cách vui vẻ để con hào hứng trước buổi học đầu tiên.','Khen ngợi khi con mạnh dạn nói tiếng Trung để con giữ hứng thú học tập.']},
+    tips:{nghe:'rèn luyện kỹ năng nghe thông qua bài hát và hoạt động nhận diện tranh',noi:'phát triển kỹ năng nói, khuyến khích con chủ động trả lời các câu hỏi đơn giản',doc:'củng cố khả năng nhận diện mặt chữ Hán thông qua thẻ hình',dich:'củng cố vốn từ vựng theo hai chiều Việt – Trung'},
+    bands:[[80,'c4','Tiếp thu rất nhanh'],[50,'c3','Tiếp thu tốt'],[0,'c2','Cần làm quen thêm']],
+    cmt:{nghe:['Con cần nghe lặp lại thêm để nhớ âm của từ mới.','Con nghe và nhận ra được phần lớn từ vừa học.','Con nghe và nhận ra nhanh tất cả từ vừa học.'],
+      noi:['Con còn ngại nói, cần cô gợi ý và khích lệ thêm.','Con nhắc lại được từ, khi trả lời câu hỏi đôi chỗ cần cô gợi ý.','Con nhắc lại rõ ràng và tự trả lời được câu hỏi của cô.'],
+      doc:['Con cần làm quen thêm với mặt chữ Hán.','Con nhận ra được phần lớn chữ vừa học.','Con nhận mặt chữ Hán nhanh và chính xác.'],
+      viet:['','',''],
+      dich:['Con cần thêm thời gian để nhớ nghĩa của từ mới.','Con hiểu nghĩa phần lớn từ, chiều Việt → Trung còn cần gợi ý.','Con hiểu nghĩa và nói lại được từ mới theo cả hai chiều.']},
     rec:[[80,'Level 1 nhịp nhanh','Con tiếp thu nhanh các từ vừa học, theo được lớp nhịp nhanh.'],[50,'Level 1 lớp chuẩn','Con nắm được một phần nội dung, học lớp nhịp chuẩn để vững nền.'],[0,'Học thử thêm 1–2 buổi','Con cần làm quen thêm, nên học thử 1–2 buổi rồi xếp lớp.']],
     order:['nghe','noi','doc','viet','dich'],
     sk:{
-      nghe:{grp:[['Phần 1 · Nghe cô đọc, chọn tranh đúng',1,4,'tf',1,1]], hint:'Trước bài test cô dạy nhanh 6 từ: 猫 māo, 狗 gǒu, 苹果 píngguǒ, 水 shuǐ, 谢谢 xièxie, 你好 nǐ hǎo',
-        items:{1:'你好',2:'苹果',3:'猫',4:'谢谢'}, content:'Nghe các từ vừa học (你好, 苹果, 猫, 谢谢) và chọn tranh đúng'},
-      noi:{grp:[['A. 听后重复 · Nghe và lặp lại',5,8,'tf',0.5,1],['B. 看图说话 · Nhìn tranh, trả lời câu hỏi',9,12,'tf',0.5,5]], hint:'Mỗi câu đạt 0,5 điểm. Phần A: đúng từ nhưng sai thanh thì chưa tính đạt',
-        items:{5:'你好 nǐ hǎo',6:'谢谢 xièxie',7:'四 sì',8:'鱼 yú',9:'Tranh chào nhau: 这是？ → 你好',10:'Tranh con mèo: 这是什么？ → 猫',11:'Tranh quả táo: 这是什么？ → 苹果',12:'Cô đưa đồ cho con → 谢谢'}, content:'Nhắc lại 你好, 谢谢, 四, 鱼; nhìn tranh trả lời 这是什么？, phản xạ nói 谢谢'},
-      doc:{grp:[['Phần 3 · 读汉字，找图片 · Đọc chữ, chọn tranh đúng',13,16,'tf',1,1]], items:{13:'猫',14:'水',15:'狗',16:'苹果'}, content:'Nhận mặt chữ 猫, 水, 狗, 苹果 và chọn tranh đúng'},
+      nghe:{grp:[['Phần 1 · Nghe cô đọc, chọn tranh đúng',1,4,'tf',5,1]], hint:'Trước bài test cô dạy nhanh 6 từ: 猫 māo, 狗 gǒu, 苹果 píngguǒ, 水 shuǐ, 谢谢 xièxie, 你好 nǐ hǎo',
+        items:{1:'你好',2:'苹果',3:'猫',4:'谢谢'}, labels:['Nghe – chọn tranh'], comp:['Nhận diện âm và nghĩa của từ vựng vừa học'], content:'Nghe các từ vừa học (你好, 苹果, 猫, 谢谢) và chọn tranh đúng'},
+      noi:{grp:[['A. 听后重复 · Nghe và lặp lại',5,8,'tf',4,1],['B. 看图说话 · Nhìn tranh, trả lời câu hỏi',9,12,'tf',4,5]], hint:'Phần A: đúng từ nhưng sai thanh thì chưa tính đạt',
+        labels:['Nghe – nhắc lại','Nhìn tranh – trả lời'], comp:['Mô phỏng âm, thanh điệu','Phản xạ hỏi – đáp với mẫu câu đơn giản'], short:{5:'你好',6:'谢谢',7:'四',8:'鱼',9:'你好',10:'猫',11:'苹果',12:'谢谢'}, items:{5:'你好 nǐ hǎo',6:'谢谢 xièxie',7:'四 sì',8:'鱼 yú',9:'Tranh chào nhau: 这是？ → 你好',10:'Tranh con mèo: 这是什么？ → 猫',11:'Tranh quả táo: 这是什么？ → 苹果',12:'Cô đưa đồ cho con → 谢谢'}, content:'Nhắc lại 你好, 谢谢, 四, 鱼; nhìn tranh trả lời 这是什么？, phản xạ nói 谢谢'},
+      doc:{grp:[['Phần 3 · 读汉字，找图片 · Đọc chữ, chọn tranh đúng',13,16,'tf',4,1]], items:{13:'猫',14:'水',15:'狗',16:'苹果'}, labels:['Đọc chữ – chọn tranh'], comp:['Nhận diện mặt chữ Hán và liên kết với nghĩa'], content:'Nhận mặt chữ 猫, 水, 狗, 苹果 và chọn tranh đúng'},
       viet:{grp:[], skip:'Bộ đề này không có phần Viết. Phần Viết sẽ đánh giá ở buổi học đầu tiên.', content:''},
-      dich:{grp:[['A. 中文 → 越南语 · Trung → Việt',17,20,'tf',0.5,1],['B. 越南语 → 中文 · Việt → Trung',21,24,'tf',0.5,5]], hint:'Mỗi câu đạt 0,5 điểm. Đúng từ nhưng sai thanh vẫn tính đạt',
-        items:{17:'猫 → con mèo',18:'狗 → con chó',19:'谢谢 → cảm ơn',20:'苹果 → quả táo',21:'Con chó → 狗',22:'Con mèo → 猫',23:'Quả táo → 苹果',24:'Cảm ơn → 谢谢'}, content:'Hiểu nghĩa và nói lại 猫, 狗, 苹果, 谢谢 theo hai chiều'}
+      dich:{grp:[['A. 中文 → 越南语 · Trung → Việt',17,20,'tf',4,1],['B. 越南语 → 中文 · Việt → Trung',21,24,'tf',4,5]], hint:'Đúng từ nhưng sai thanh vẫn tính đạt',
+        labels:['Trung → Việt','Việt → Trung'], comp:['Hiểu nghĩa từ vựng tiếng Trung','Chuyển nghĩa từ tiếng Việt sang tiếng Trung'], short:{17:'猫 → mèo',18:'狗 → chó',19:'谢谢 → cảm ơn',20:'苹果 → táo',21:'chó → 狗',22:'mèo → 猫',23:'táo → 苹果',24:'cảm ơn → 谢谢'}, items:{17:'猫 → con mèo',18:'狗 → con chó',19:'谢谢 → cảm ơn',20:'苹果 → quả táo',21:'Con chó → 狗',22:'Con mèo → 猫',23:'Quả táo → 苹果',24:'Cảm ơn → 谢谢'}, content:'Hiểu nghĩa và nói lại 猫, 狗, 苹果, 谢谢 theo hai chiều'}
     }},
   old36:{name:'Đề chung 36 câu (bản cũ)', legacy:true, order:['nghe','noi','doc','viet','dich'],
     sk:{nghe:{grp:[['Câu 1–5 · Nghe, chọn 对/不对',1,5,'tf',1,1],['Câu 6–8 · Nghe, chọn tranh',6,8,'tf',1,6],['Câu 9–11 · Hội thoại, chọn đáp án',9,11,'tf',1,9]]},
@@ -786,6 +822,9 @@ $('logo').src = LOGO;
 
 /* ---------- scoring (works on any saved sheet X) ---------- */
 const band = p => p == null ? ['c0','Chưa đánh giá',-1] : p < 40 ? ['c1','Mới bắt đầu',0] : p < 60 ? ['c2','Đang phát triển',1] : p < 80 ? ['c3','Vững',2] : ['c4','Thành thạo',3];
+const bandX = (X,p) => { const b = setOf(X).bands; if (!b || p==null) return band(p); const k = b.findIndex(([t])=>p>=t); const r = b[k<0?b.length-1:k]; return [r[1], r[2], b.length-1-(k<0?b.length-1:k)]; };
+const cmtX = (X,id,i) => { const c = setOf(X).cmt; return c ? c[id][i] : CMT[id][i]; };
+const attLabel = g => g==null ? '—' : g>=85 ? 'Tốt' : g>=60 ? 'Khá' : 'Cần cố gắng';
 const grpScore = (X,[,a,b,t,w]) => { w=w||1; let got=0,max=0; for(let n=a;n<=b;n++){max+=(t==='tf'?1:2)*w;got+=(+((X.ans||{})[n]||0))*w;} return {got,max}; };
 function skillScore(X, sk){
   if (sk.skip || (X.off||{})[sk.id]) return null;
@@ -796,16 +835,46 @@ function calc(X){
   const st = setOf(X), sc = skOf(X).map(sk=>skillScore(X,sk)), done = sc.filter(Boolean);
   const pg = done.reduce((a,x)=>a+x.got,0), pm = done.reduce((a,x)=>a+x.max,0);
   const test = !done.length ? null : st.legacy ? Math.round(done.reduce((s,x)=>s+x.p,0)/done.length) : Math.round(pg/pm*100);
-  const pts = !done.length || st.legacy ? null : {got:pg, max:pm, scaled: st.total ? Math.round(pg/pm*st.total*100)/100 : null, total: st.total};
+  let qn=0, qd=0; skOf(X).forEach((sk,i)=>{ if (!sc[i]) return; for (const g of sk.grp) for (let n=g[1]; n<=g[2]; n++){ qn++; if (+((X.ans||{})[n]||0)>0) qd++; } });
+  const pts = !done.length || st.legacy ? null : {qn, qd, got:pg, max:pm, scaled: st.total ? (st.total===100 ? Math.round(pg/pm*100) : Math.round(pg/pm*st.total*100)/100) : null, total: st.total};
   const tr = CR[X.track] ? X.track : 'YCT';
   const cv = CR[tr][1].map((_,i)=>(X.crit||{})[tr+i]).filter(v=>v!=null);
   const gv = cv.length ? Math.round(cv.reduce((a,b)=>a+b,0)/cv.length) : null;
-  const total = test==null ? null : gv==null ? test : Math.round(test*0.8 + gv*0.2);
+  const total = test==null ? null : (gv==null || st.separate) ? test : Math.round(test*0.8 + gv*0.2);
   return {sc,test,gv,total,pts};
+}
+/* ---------- đề xuất theo lộ trình Turtle Learn (học sinh chưa học = điều kiện đầu vào E0) ---------- */
+function ageOf(X){
+  const t = String(X.age||''), y = t.match(/(19|20)\d\d/), n = t.match(/\d+(?:[.,]\d+)?/);
+  if (y){ const ref = +(String(X.date||'').slice(0,4)) || new Date().getFullYear(); return ref - +y[0]; }
+  return n ? Math.floor(+n[0].replace(',','.')) : null;
+}
+function recRoadmap(X, test, gv){
+  const age = ageOf(X);
+  if (age==null) return ['Cần nhập tuổi để đề xuất lớp','Học sinh chưa học được xếp lớp theo độ tuổi: 3–5 tuổi vào Level 1; 6–15 tuổi vào Level 4.'];
+  let prog, lv, stage, out;
+  if (age < 6){ prog='Vertical Curriculum'; lv='Level 1'; stage='Tiếp xúc sớm'; out='Tiền YCT'; }
+  else if (age < 9){ prog='Foundation A'; lv='Level 4'; stage='Xây dựng nền tảng'; out='YCT 1+'; }
+  else if (age <= 15){ prog='Foundation B'; lv='Level 4'; stage='Xây dựng nền tảng'; out='YCT 1+'; }
+  else { prog='HSK 3.0 Pathway'; lv='HSK1 + HSKK'; stage='Sơ cấp'; out='HSK 1'; }
+  const range = {'Vertical Curriculum':'3–13 tuổi, học liên thông từ 3 tuổi','Foundation A':'6–9 tuổi chưa biết tiếng Trung','Foundation B':'9–15 tuổi chưa biết tiếng Trung','HSK 3.0 Pathway':'định hướng chuyên tiếng Trung, du học'}[prog];
+  const hsk = age>=12 && age<=15 ? 'Nếu con định hướng thi HSK hoặc du học, có thể cân nhắc lớp HSK1 + HSKK.' : '';
+  const classNote = '';
+  const info = {age, prog, lv, stage, out, range, hsk, classNote};
+  const nextLv = lv==='Level 4' ? 'Level 5' : lv==='Level 1' ? 'Level 2' : 'cấp tiếp theo';
+  info.course = `Chương trình gồm 80 buổi học; khi hoàn thành, con sẽ được đánh giá đầu ra để xét lên cấp độ phù hợp.`;
+  const mk = why => { const r = [lv, `Giai đoạn ${stage} · Mục tiêu ${out}. ${why}${hsk?' '+hsk:''}`]; r.info = Object.assign(info, {pace:'', cls:'c0', why, say:false}); return r; };
+  if (test==null) return mk('');
+  const att = gv!=null && gv<70 ? ' Trong những buổi đầu, giáo viên sẽ hỗ trợ con làm quen với nề nếp lớp học.' : '';
+  if (test>=80) return mk(`Con thể hiện khả năng tiếp thu nhanh${gv!=null&&gv>=70?' và thái độ học tập tích cực':''}; giáo viên sẽ bổ sung các hoạt động mở rộng nhằm phát huy tối đa năng lực của con.${att}`);
+  if (test>=50) return mk(`Con có khả năng tiếp thu tốt; giáo viên sẽ củng cố đồng đều các kỹ năng nhằm giúp con xây dựng nền tảng vững chắc.${att}`);
+  return mk(`Con cần thêm thời gian làm quen với tiếng Trung; Ban chuyên môn khuyến nghị con tham gia 1–2 buổi học thử trước khi đăng ký chính thức.${att}`);
 }
 function recommend(X, total){
   const st = setOf(X);
-  if (st.rec){ if (total==null) return ['—','']; const r = st.rec.find(([t])=>total>=t) || st.rec[st.rec.length-1]; return [r[1], r[2]]; }
+  if (st.rec){ if (total==null) return ['—',''];
+    if (st.separate) return recRoadmap(X, total, calc(X).gv);
+    const r = st.rec.find(([t])=>total>=t) || st.rec[st.rec.length-1]; return [r[1], r[2]]; }
   const L = LV[X.track] || LV.YCT, i = Math.max(0, L.indexOf(X.lvl));
   const first = X.track==='HSK' ? 'HSK 1' : 'Tiền YCT 1';
   const base = i===0 ? first : X.lvl;
@@ -978,24 +1047,139 @@ function renderList(){
   const ex=[...all.values()].filter(d=>d.exported).length; $('stAll').textContent=all.size; $('stDone').textContent=ex; $('stNew').textContent=all.size-ex;
   if (!all.size) return;
   $('list').innerHTML = arr.length ? arr.map(d=>{ const X=d.sheet||{}; const t=calc(X).total;
-    const bd = band(t), col = {c1:'#be123c',c2:'#b45309',c3:'#1d4ed8',c4:'#047857',c0:'#6b7280'}[bd[0]];
+    const bd = bandX(X,t), col = {c1:'#be123c',c2:'#b45309',c3:'#1d4ed8',c4:'#047857',c0:'#6b7280'}[bd[0]];
     return `<button class="row" type="button" data-k="${esc(d.key)}" aria-current="${sel===d.key}"><span class="av">${esc(ini(X.name))}</span><div><b>${esc(X.name)||'—'}${d.exported?'<span class="badge ok">Đã xuất</span>':'<span class="badge">Mới</span>'}</b><small>${esc(X.lvl)} · ${esc(vnDate(X.date))} · ${esc(X.teacher||d.teacherName||d.byEmail||'')}${d.center?' · '+esc(d.center):''}</small></div><div class="pt" style="color:${col}">${t??'—'}<small>${bd[1]}</small></div></button>`; }).join('')
     : '<div class="emptyState">Không có phiếu khớp.</div>';
 }
 $('q').addEventListener('input', renderList);
 $('list').addEventListener('click', e=>{ const b=e.target.closest('[data-k]'); if(!b) return; sel=b.dataset.k; $('mMsg').textContent=''; renderList(); renderDetail(true); if (innerWidth<1100) $('detail').scrollIntoView({behavior:'smooth'}); });
+function recCard(X,R,over){
+  const r = recommend(X,R.total), i = r.info || {};
+  if (over) return `<div class="card" style="border-color:#9fd6b2;background:#f3faf5"><div class="k">Đề xuất xếp lớp</div><div class="rec">${esc(over)}</div><div class="sm" style="margin-top:6px">Theo đánh giá của quản lý chuyên môn.</div></div>`;
+  if (!i.prog) return `<div class="card" style="border-color:#9fd6b2;background:#f3faf5"><div class="k">Đề xuất xếp lớp</div><div class="rec">${esc(r[0])}</div><div class="sm">${esc(r[1])}</div></div>`;
+  const row = (k,v) => `<tr><td style="color:#6b7280;padding:3px 8px 3px 0;border:0;white-space:nowrap;font-size:10.5px">${k}</td><td style="padding:3px 0;border:0;font-size:11px;font-weight:600;color:#1f2937">${v}</td></tr>`;
+  return `<div class="card" style="border-color:#9fd6b2;background:#f3faf5"><div class="k">Đề xuất xếp lớp</div>
+    <div class="rec" style="font-size:20px;color:#00733a">${esc(i.lv)}</div>
+    ${i.pace?`<span class="chip ${i.cls}" style="margin:4px 0 6px">${esc(i.pace)}</span>`:''}
+    <table style="margin:2px 0 0;width:auto"><tbody>${row('Giai đoạn',esc(i.stage))}${row('Đầu vào','Chưa học tiếng Trung')}${row('Mục tiêu',esc(i.out))}</tbody></table>${i.classNote?`<div class="sm" style="margin-top:5px;font-size:10px;line-height:1.45">${esc(i.classNote)}</div>`:''}</div>`;
+}
+const lc1 = t => !t || /^(Việt|Trung|HSK|YCT)/.test(t) ? t : t.charAt(0).toLowerCase()+t.slice(1);
+const sentence = t => { t = String(t||'').trim(); if (!t) return ''; t = t.charAt(0).toUpperCase()+t.slice(1); return /[.!?…。！？]$/.test(t) ? t : t+'.'; };
+const joinVN = a => a.length<2 ? (a[0]||'') : a.slice(0,-1).join(', ')+' và '+a[a.length-1];
+const stars = p => { const n = p==null ? 0 : Math.max(1, Math.round(p/20)); return `<span style="letter-spacing:1.5px;font-size:14px;line-height:1"><span style="color:#f2a516">${'★'.repeat(n)}</span><span style="color:#e2e5e9">${'★'.repeat(5-n)}</span></span>`; };
+function canDo(X,R,SKX){
+  const st = setOf(X), ok = [], dev = [];
+  SKX.forEach((sk,i)=>{ if (!R.sc[i]) return; sk.grp.forEach((g,j)=>{ const t = ((st.can||{})[sk.id]||[])[j]; if (!t) return; const x = grpScore(X,g); (x.got/x.max >= 0.75 ? ok : dev).push(t); }); });
+  if (!ok.length && !dev.length) return '';
+  const li = (a,mk,c) => a.map(t=>`<li style="list-style:none;margin:3px 0;padding-left:18px;position:relative"><span style="position:absolute;left:0;color:${c};font-weight:700">${mk}</span>${esc(t)}</li>`).join('');
+  return `<div class="meth avoid" style="margin-top:10px"><div class="card"><b>Điểm nổi bật trong buổi đánh giá</b><ul style="padding:0;margin:6px 0 0">${ok.length?li(ok,'✓','#0b6b39'):'<li style="list-style:none;color:#9ca3af">—</li>'}</ul></div><div class="card"><b>Cần hỗ trợ thêm khi vào lớp</b><ul style="padding:0;margin:6px 0 0">${dev.length?li(dev,'→','#b45309'):'<li style="list-style:none;color:#9ca3af">Chưa ghi nhận điểm cần hỗ trợ thêm.</li>'}</ul></div></div>`;
+}
+function homeTips(X,R,SKX){
+  const st = setOf(X), H = st.home || {}, out = [];
+  const weak = SKX.map((sk,i)=>({sk,r:R.sc[i]})).filter(x=>x.r && x.r.p<100).sort((a,b)=>a.r.p-b.r.p);
+  for (const w of weak) if (H[w.sk.id] && out.length<2) out.push(H[w.sk.id]);
+  for (const g of (H.gen||[])) if (out.length<3) out.push(g);
+  return out;
+}
+function guidePage(X,R,SKX,cl){
+  const st = setOf(X), lv = (recommend(X,R.total).info||{}).lv || '';
+  const th = 'font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:#6b7280;font-weight:500;text-align:left;padding:5px 8px;border-bottom:1px solid #e5e7eb';
+  const td = 'padding:6px 8px;border-bottom:1px solid #f1f2f4;font-size:11px;vertical-align:top';
+  const hd = t => `<div style="font-size:12.5px;font-weight:700;color:#00733a;margin:0 0 6px">${t}</div>`;
+  const bands = (st.bands||[]).map(([t,c,l],k,a)=>{ const n = k===0?'5':k===1?'3–4':'1–2'; const r = k===0?`Từ ${t}%`:k===a.length-1?`Dưới ${a[k-1][0]}%`:`${t}–${a[k-1][0]-1}%`;
+    const m = k===0?'Con ghi nhớ và phản xạ nhanh với nội dung vừa làm quen.':k===a.length-1?'Con cần thêm thời gian làm quen với tiếng Trung.':'Con nắm được phần lớn nội dung vừa làm quen.';
+    return `<tr><td style="${td}">${stars(k===0?100:k===1?70:30)}</td><td style="${td}"><span class="chip ${c}">${l}</span></td><td style="${td};white-space:nowrap">${r}</td><td style="${td}">${m}</td></tr>`; }).join('');
+  const parts = SKX.filter(k=>!k.skip).map(k=>{ const q=k.grp.reduce((a,g)=>a+g[2]-g[1]+1,0), w=k.grp[0][4]||1; return `<tr><td style="${td};white-space:nowrap"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${k.c};margin-right:6px"></span><b>${k.vn}</b></td><td style="${td}">${(k.labels||[]).join('; ')}</td><td style="${td};text-align:right">${q}</td><td style="${td};text-align:right">${w}</td><td style="${td};text-align:right;font-weight:700">${q*w}</td></tr>`; }).join('');
+  const road = [['Tiếp xúc sớm','Level 1 – 3','3 – 5 tuổi','Tiền YCT'],['Xây dựng nền tảng','Level 4','6 tuổi trở lên','YCT 1+'],['Mở rộng giao tiếp','Level 5 – 6','','YCT 2+'],['Phát triển','Level 7 – 8','','YCT 3+'],['Nâng cao','Level 9 – 10','','YCT 4+']];
+  const hit = r => (lv==='Level 4' && r[1]==='Level 4') || (lv==='Level 1' && r[1]==='Level 1 – 3');
+  const roadRows = road.map(r=>`<tr style="${hit(r)?'background:#eef7f0':''}"><td style="${td};${hit(r)?'font-weight:700;color:#00733a':''}">${r[0]}${hit(r)?' <span style="font-weight:500;font-size:10px">← con bắt đầu tại đây</span>':''}</td><td style="${td};white-space:nowrap">${r[1]}</td><td style="${td};white-space:nowrap;color:#6b7280">${r[2]}</td><td style="${td};white-space:nowrap">${r[3]}</td></tr>`).join('');
+  return `<div class="newpage"><div style="border-bottom:2px solid #009346;padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-end"><div><div style="font-size:18px;font-weight:700;color:#00733a">Hướng dẫn đọc báo cáo</div><div style="font-size:10px;letter-spacing:1.5px;color:#6b7280;margin-top:2px">HOW TO READ THIS REPORT</div></div><img src="${LOGO}" alt="" style="height:34px"></div></div>
+  <div class="avoid" style="margin-bottom:16px">${hd('1. Mức độ tiếp thu')}<table style="width:100%;border-collapse:collapse"><thead><tr><th style="${th}">Số sao</th><th style="${th}">Mức</th><th style="${th}">Tỉ lệ đạt</th><th style="${th}">Ý nghĩa</th></tr></thead><tbody>${bands}</tbody></table>
+  <div style="font-size:10px;color:#6b7280;margin-top:5px">Số sao ở mục 02 thể hiện mức độ tiếp thu của con ở từng kỹ năng sau phần làm quen từ mới.</div></div>
+  <div class="avoid" style="margin-bottom:16px">${hd('2. Cấu trúc bài đánh giá và cách tính điểm')}<table style="width:100%;border-collapse:collapse"><thead><tr><th style="${th}">Kỹ năng</th><th style="${th}">Dạng bài</th><th style="${th};text-align:right">Số câu</th><th style="${th};text-align:right">Điểm/câu</th><th style="${th};text-align:right">Tối đa</th></tr></thead><tbody>${parts}<tr><td colspan="2" style="${td};font-weight:700;border-top:1.5px solid #d1d5db">Tổng cộng</td><td style="${td};text-align:right;font-weight:700;border-top:1.5px solid #d1d5db">${SKX.filter(k=>!k.skip).reduce((a,k)=>a+k.grp.reduce((b,g)=>b+g[2]-g[1]+1,0),0)}</td><td style="${td};border-top:1.5px solid #d1d5db"></td><td style="${td};text-align:right;font-weight:700;border-top:1.5px solid #d1d5db">100</td></tr></tbody></table>
+  <div style="font-size:10px;color:#6b7280;margin-top:5px">Phần Viết được đánh giá trong buổi học đầu tiên. Thái độ học tập được giáo viên đánh giá theo ${cl.length} tiêu chí, không cộng vào điểm.</div></div>
+  <div class="avoid" style="margin-bottom:16px">${hd('3. Lộ trình học tại Turtle Learn')}<table style="width:100%;border-collapse:collapse"><thead><tr><th style="${th}">Giai đoạn</th><th style="${th}">Cấp độ</th><th style="${th}">Độ tuổi bắt đầu</th><th style="${th}">Mục tiêu đầu ra</th></tr></thead><tbody>${roadRows}</tbody></table>
+  <div style="font-size:10px;color:#6b7280;margin-top:5px">Mỗi cấp độ gồm 80 buổi học. Khi hoàn thành, học sinh làm bài đánh giá đầu ra để xét lên cấp độ phù hợp.</div></div>
+  <div class="avoid" style="font-size:10.5px;color:#374151;background:#f6f8f7;border-radius:8px;padding:10px 12px;line-height:1.55">Mọi thắc mắc về báo cáo, phụ huynh vui lòng liên hệ bộ phận tư vấn Turtle Learn và cung cấp <b>mã báo cáo</b> in ở đầu trang 1 để được hỗ trợ nhanh nhất.</div>`;
+}
+function detailTable(X,R,SKX){
+  const body = SKX.map((sk,i)=>{
+    const lab = `<td rowspan="${R.sc[i]?sk.grp.length:1}" style="vertical-align:top;white-space:nowrap;color:#1f2937"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${sk.c};margin-right:6px;vertical-align:0"></span><b>${sk.vn}</b> <span style="font-family:'Noto Sans SC';color:#6b7280">${sk.zh}</span></td>`;
+    if (!R.sc[i]) return `<tr>${lab}<td style="color:#6b7280">—</td><td style="color:#6b7280;font-style:italic">${sk.skip?'Đánh giá trong buổi học đầu tiên':'Chưa đánh giá'}</td><td class="r" style="color:#9ca3af;font-weight:400">—</td></tr>`;
+    return sk.grp.map((g,j)=>{ const x = grpScore(X,g), nm = (sk.labels||[])[j] || g[0].split('·').pop().trim(), cp = (sk.comp||[])[j] || '';
+      const nq = g[2]-g[1]+1, nd = Array.from({length:nq},(_,k)=>g[1]+k).filter(n=>+((X.ans||{})[n]||0)>0).length;
+      return `<tr>${j===0?lab:''}<td style="vertical-align:top;color:#1f2937">${esc(nm)}</td><td style="vertical-align:top;color:#4b5563">${esc(cp)}</td><td class="r" style="vertical-align:top">${fmtN(x.got)}/${fmtN(x.max)}</td></tr>`; }).join('');
+  }).join('');
+  return `<table class="avoid"><thead><tr><th style="width:92px">Kỹ năng</th><th style="width:24%">Dạng bài</th><th>Năng lực đánh giá</th><th style="text-align:right;width:56px">Điểm</th></tr></thead><tbody>${body}${R.pts?`<tr><td colspan="3" style="border-top:1.5px solid #d1d5db;border-bottom:0;font-weight:700;color:#1f2937;padding-top:8px">Tổng cộng</td><td class="r" style="border-top:1.5px solid #d1d5db;border-bottom:0;padding-top:8px;font-size:12.5px;color:#00733a">${fmtN(R.pts.total===100?R.pts.scaled:R.pts.got)}/${R.pts.total===100?100:fmtN(R.pts.max)}</td></tr>`:''}</tbody></table>`;
+}
+function autoParts(X,R,over){
+  const st = setOf(X), SKX = skOf(X), tr = CR[X.track]?X.track:'YCT', cl = CR[tr][1];
+  const done = SKX.map((sk,i)=>({sk, r:R.sc[i]})).filter(x=>x.r);
+  const full = done.filter(x=>x.r.p>=100).map(x=>x.sk.vn), strong = done.filter(x=>x.r.p>=75&&x.r.p<100).map(x=>x.sk.vn);
+  const weakG = []; for (const {sk} of done) for (const g of sk.grp){ const x=grpScore(X,g); if (x.got<x.max) weakG.push({sk, name:g[0].split('·').pop().trim(), x, p:x.got/x.max}); }
+  weakG.sort((a,b)=>a.p-b.p);
+  const tb = bandX(X,R.total);
+  const P = [];
+  // kết quả
+  let k = `Sau phần làm quen từ mới, con đạt ${R.pts?(R.pts.total===100?`${fmtN(R.pts.scaled)}/100 điểm (${R.pts.qd}/${R.pts.qn} câu đạt)`:`${fmtN(R.pts.got)}/${fmtN(R.pts.max)} điểm (${R.test}%)`):`${R.test??'—'}%`}, thể hiện khả năng ${lc1(tb[1])}.`;
+  if (full.length) k += ` Con làm trọn vẹn phần ${joinVN(full)}${strong.length?`; phần ${joinVN(strong)} đạt kết quả tốt`:''}.`;
+  else if (strong.length) k += ` Phần ${joinVN(strong)} đạt kết quả tốt.`;
+  const bySk = {}; for (const w of weakG) (bySk[w.sk.vn] = bySk[w.sk.vn] || []).push(lc1(w.name).replace(/,/g,''));
+  const ws = Object.entries(bySk).slice(0,2).map(([n,a])=>`${n} (${a.join('; ')})`);
+  if (ws.length) k += ` Con cần luyện thêm phần ${joinVN(ws)}.`;
+  P.push(['Kết quả bài test', k]);
+  // thái độ
+  const CRP = {YCT:['chú ý lắng nghe cô','hợp tác với cô','mạnh dạn nói','hứng thú tham gia','tập trung đến hết bài']};
+  const v = cl.map((c,i)=>({c:(CRP[tr]||[])[i]||lc1(c), v:(X.crit||{})[tr+i]})).filter(x=>x.v!=null);
+  if (v.length){ const g=v.filter(x=>x.v>=100).map(x=>x.c), m=v.filter(x=>x.v<100&&x.v>=70).map(x=>x.c), w=v.filter(x=>x.v<70).map(x=>x.c);
+    const t0 = []; if (g.length) t0.push(`con ${joinVN(g)} rất tốt`); if (m.length) t0.push(`${g.length?'':'con '}${joinVN(m)} ở mức khá`);
+    let t = t0.length ? `Trong giờ kiểm tra, ${t0.join('; ')}.` : '';
+    if (w.length) t += `${t?' ':''}Con cần rèn thêm khả năng ${joinVN(w)}; cô sẽ đồng hành cùng con trong những buổi học đầu.`;
+    P.push(['Thái độ học tập', t]); }
+  // ghi chú cô
+  const note = sentence(X.note);
+  // định hướng
+  const r = recommend(X,R.total), i = r.info||{};
+  const tips = st.tips || {};
+  const focus = [...new Set(weakG.map(w=>w.sk.id))].slice(0,2).map(id=>tips[id]).filter(Boolean);
+  let h = over ? `Căn cứ kết quả đánh giá đầu vào, Ban chuyên môn đề xuất con bắt đầu chương trình học tại ${over}.` : i.prog ? `Căn cứ kết quả đánh giá đầu vào, Ban chuyên môn đề xuất con bắt đầu chương trình học tại ${i.lv} (giai đoạn ${i.stage}), với mục tiêu đầu ra tương đương ${i.out}. ${i.why||''}` : sentence(r[0]);
+  if (focus.length) h += ` ${/Trong những buổi đầu/.test(h)?'Bên cạnh đó':'Trong giai đoạn đầu'}, lớp học sẽ chú trọng ${focus.join('; đồng thời ')}.`;
+  if (i.course && !over) h += ' '+i.course;
+  if (i.classNote && !over) h += ' '+i.classNote;
+  if (i.hsk && !over) h += ' '+i.hsk;
+  P.push(['Định hướng học tập', h.trim()]);
+  return {res: P[0][1], att: P.length>2 ? P[1][1] : '', note, board: P[P.length-1][1]};
+}
+function autoComment(X,R,over,E){
+  const A = autoParts(X,R,over); E = E || {};
+  const g = k => E[k]!=null ? sentence(E[k]) : A[k];
+  const res = g('res'), att = g('att'), note = g('note'), board = g('board');
+  const P = [['Kết quả bài test', res]]; if (att) P.push(['Thái độ học tập', att]); P.push(['Định hướng học tập', board]);
+  const row = ([t,b]) => `<div style="margin-bottom:6px"><b style="color:#1f2937">${t}.</b> ${esc(b)}</div>`;
+  const head = (t,sub,c) => `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid ${c}"><b style="font-size:12.5px;color:#00733a">${t}</b><span style="font-size:10.5px;color:#6b7280">${sub}</span></div>`;
+  return `<h3><i>04</i>Nhận xét & đề xuất</h3>
+  <div class="card avoid" style="font-size:11.5px;line-height:1.6;color:#1f2937;margin-bottom:10px">${head('Nhận xét của giáo viên', X.teacher?'Cô '+esc(X.teacher):'', '#e5e7eb')}${P.slice(0,-1).map(row).join('')}${note?`<div style="margin-top:2px"><b style="color:#1f2937">Ghi chú thêm.</b> <i>${esc(note)}</i></div>`:''}</div>
+  <div class="card avoid" style="font-size:11.5px;line-height:1.6;color:#1f2937;border-color:#9fd6b2;background:#f3faf5">${head('Đề xuất của Ban chuyên môn','Turtle Learn','#cfe9d8')}<div>${esc(P[P.length-1][1])}</div></div>`;
+}
+function sepCards(X,R,tb,tr,cl){
+  const n = cl.length, v = cl.map((_,i)=>(X.crit||{})[tr+i]).filter(x=>x!=null), good = v.filter(x=>x>=100).length;
+  return `<div class="card"><div class="k">Điểm bài test</div>${R.pts&&R.pts.total===100 ? `<div class="big">${fmtN(R.pts.scaled)}<small>/100</small></div><div class="sm" style="margin:2px 0 6px">${R.pts.qd}/${R.pts.qn} câu đạt</div>` : `<div class="big">${R.pts?fmtN(R.pts.got):'—'}<small>/${R.pts?fmtN(R.pts.max):'—'}</small></div><div class="sm" style="margin:2px 0 6px">${R.pts&&R.pts.total?`Quy đổi ${fmtN(R.pts.scaled)}/${R.pts.total} · `:''}${R.test??'—'}%</div>`}<span class="chip ${tb[0]}">${tb[1]}</span></div>
+    <div class="card"><div class="k">Thái độ học tập</div><div class="rec" style="font-size:20px;margin-top:4px">${attLabel(R.gv)}</div><div class="sm">${v.length?`${good}/${n} tiêu chí đạt mức Tốt`:'Chưa có đánh giá của giáo viên'}</div></div>
+`;
+}
 function report(X, d){
+  { const E = d.edit || {}; X = Object.assign({}, X); for (const k of ['name','age','date','mode']) if (E[k]!=null && E[k]!=='') X[k] = E[k]; }
   const R = calc(X), [rec, why] = recommend(X, R.total), over = (d.recOver||'').trim(), finalRec = over || rec;
-  const tb = band(R.total), tr = CR[X.track]?X.track:'YCT', [ct, cl] = CR[tr];
+  const tb = bandX(X,R.total), tr = CR[X.track]?X.track:'YCT', [ct, cl] = CR[tr];
   const SKX = skOf(X), st = setOf(X);
-  const rows = SKX.map((sk,i)=>{ const r=R.sc[i], b=band(r?r.p:null);
-    return `<tr><td><b style="color:${sk.c}">●</b> <b>${sk.vn}</b> <span style="color:#6b7280">${sk.zh}</span></td><td class="r">${r?`${fmtN(r.got)}/${fmtN(r.max)}`:'—'}</td><td><div class="bar"><span style="width:${r?r.p:0}%;background:${sk.c}"></span></div></td><td><span class="chip ${b[0]}">${b[1]}${r?` · ${r.p}%`:''}</span></td><td class="cm">${r?CMT[sk.id][b[2]]:'Sẽ đánh giá ở buổi học đầu tiên.'}</td></tr>`; }).join('');
+  const rows = SKX.map((sk,i)=>{ const r=R.sc[i], b=bandX(X,r?r.p:null);
+    return `<tr><td style="white-space:nowrap"><b style="color:${sk.c}">●</b> <b>${sk.vn}</b> <span style="color:#6b7280">${sk.zh}</span></td><td class="r" style="white-space:nowrap">${r?`${fmtN(r.got)}/${fmtN(r.max)}${st.total===100?' câu':''}`:'—'}</td><td><div class="bar"><span style="width:${r?r.p:0}%;background:${sk.c}"></span></div></td><td><span class="chip ${b[0]}">${b[1]}${r?` · ${r.p}%`:''}</span></td><td class="cm">${r?cmtX(X,sk.id,b[2]):'Sẽ đánh giá ở buổi học đầu tiên.'}</td></tr>`; }).join('');
   const tcL = st.legacy ? (TC[X.lvl] || {}) : Object.fromEntries(SKX.map(k=>[k.id,k.content||'']));
   const parts = SKX.map((sk,i)=>{ const ct = tcL[sk.id] ? `<td rowspan="${R.sc[i]?sk.grp.length:1}" style="font-size:10.5px;color:#374151;border-left:1px solid #f1f2f4">${esc(tcL[sk.id])}</td>` : `<td rowspan="${R.sc[i]?sk.grp.length:1}"></td>`;
-    return R.sc[i] ? sk.grp.map((g,j)=>{const x=grpScore(X,g);return `<tr>${j===0?`<td rowspan="${sk.grp.length}" style="color:${sk.c};font-weight:600">${sk.vn}</td>`:''}<td>${g[0]}</td>${j===0?ct:''}<td class="r">${fmtN(x.got)}/${fmtN(x.max)}</td></tr>`;}).join('') : `<tr><td style="color:${sk.c};font-weight:600">${sk.vn}</td><td class="empty">Chưa đánh giá</td>${ct}<td class="r">—</td></tr>`; }).join('');
+    return R.sc[i] ? sk.grp.map((g,j)=>{const x=grpScore(X,g);return `<tr>${j===0?`<td rowspan="${sk.grp.length}" style="color:${sk.c};font-weight:600">${sk.vn}</td>`:''}<td>${g[0]}</td>${j===0?ct:''}<td class="r" style="white-space:nowrap">${fmtN(x.got)}/${fmtN(x.max)}${st.total===100?' câu':''}</td></tr>`;}).join('') : `<tr><td style="color:${sk.c};font-weight:600">${sk.vn}</td><td class="empty">Chưa đánh giá</td>${ct}<td class="r">—</td></tr>`; }).join('');
   const crit = cl.map((c,i)=>{const v=(X.crit||{})[tr+i];const l=CRV.find(x=>x[1]===v);return `<li>${c}: <b>${l?l[0]:'—'}</b></li>`;}).join('');
   return `
-  <div class="hdr"><div style="display:flex;align-items:center;gap:10px"><img src="${LOGO}" alt=""><span style="font-size:26px;font-weight:700;color:#009346">Turtle Learn</span></div><div class="ttl"><h1>BÁO CÁO ĐÁNH GIÁ ĐẦU VÀO</h1><div>PLACEMENT TEST REPORT</div></div></div>
+  <div class="hdr"><div style="display:flex;align-items:center;gap:10px"><img src="${LOGO}" alt=""><span style="font-size:26px;font-weight:700;color:#009346">Turtle Learn</span></div><div class="ttl"><h1>BÁO CÁO ĐÁNH GIÁ ĐẦU VÀO</h1><div>PLACEMENT TEST REPORT</div>${d.code?`<div style="margin-top:4px;font-size:10px;color:#6b7280;letter-spacing:.5px">Mã báo cáo: <b style="color:#1f2937">${esc(d.code)}</b></div>`:''}</div></div>
   <div class="info">
     <div><div class="k">Học viên</div><div class="v">${esc(X.name)||'—'}</div></div>
     <div><div class="k">Tuổi / năm sinh</div><div class="v">${esc(X.age)||'—'}</div></div>
@@ -1006,21 +1190,24 @@ function report(X, d){
   </div>
   <h3><i>01</i>Kết quả tổng hợp</h3>
   <div class="sum avoid">
-    <div class="card"><div class="k">Điểm tổng hợp</div><div class="big">${R.total??'—'}<small>/100</small></div><span class="chip ${tb[0]}">${tb[1]}</span></div>
-    <div class="card"><div class="k">Thành phần</div><div class="sm" style="font-size:12px;color:#1f2937;margin-top:6px">Bài test${st.legacy?' 5 kỹ năng':''}: <b>${R.pts?`${fmtN(R.pts.got)}/${fmtN(R.pts.max)} điểm${R.pts.max!==R.pts.total&&R.pts.total?` (quy đổi ${fmtN(R.pts.scaled)}/${R.pts.total})`:''} = `:''}${R.test??'—'}%</b> × 80%<br>Giáo viên đánh giá: <b>${R.gv??'—'}${R.gv==null?'':'%'}</b> × 20%</div>${R.gv==null&&R.test!=null?'<div class="sm">Chưa có đánh giá GV – tính theo bài test.</div>':''}</div>
-    <div class="card" style="border-color:#9fd6b2;background:#f3faf5"><div class="k">Đề xuất xếp lớp</div><div class="rec">${esc(finalRec)}</div><div class="sm">${over?'':esc(why)}</div></div>
+    ${st.separate ? sepCards(X,R,tb,tr,cl) : `<div class="card"><div class="k">Điểm tổng hợp</div><div class="big">${R.total??'—'}<small>/100</small></div><span class="chip ${tb[0]}">${tb[1]}</span></div>
+    <div class="card"><div class="k">Thành phần</div><div class="sm" style="font-size:12px;color:#1f2937;margin-top:6px">Bài test${st.legacy?' 5 kỹ năng':''}: <b>${R.pts?`${fmtN(R.pts.got)}/${fmtN(R.pts.max)} điểm${R.pts.max!==R.pts.total&&R.pts.total?` (quy đổi ${fmtN(R.pts.scaled)}/${R.pts.total})`:''} = `:''}${R.test??'—'}%</b> × 80%<br>Giáo viên đánh giá: <b>${R.gv??'—'}${R.gv==null?'':'%'}</b> × 20%</div>${R.gv==null&&R.test!=null?'<div class="sm">Chưa có đánh giá GV – tính theo bài test.</div>':''}</div>`}
+    ${st.separate ? recCard(X,R,over) : `<div class="card" style="border-color:#9fd6b2;background:#f3faf5"><div class="k">Đề xuất xếp lớp</div><div class="rec">${esc(finalRec)}</div><div class="sm">${over?'':esc(why)}</div></div>`}
   </div>
   <h3><i>02</i>Kết quả từng kỹ năng</h3>
-  <table class="avoid"><thead><tr><th>Kỹ năng</th><th style="text-align:right">Điểm</th><th>Tỉ lệ</th><th>Mức</th><th>Nhận xét</th></tr></thead><tbody>${rows}</tbody></table>
-  <div class="sm" style="margin-top:6px">Mức: <span class="chip c1">Mới bắt đầu</span> &lt;40% · <span class="chip c2">Đang phát triển</span> 40–59% · <span class="chip c3">Vững</span> 60–79% · <span class="chip c4">Thành thạo</span> 80%+</div>
-  <h3><i>03</i>Phương pháp đánh giá</h3>
-  <div class="meth avoid"><div class="card"><b>Bài test (80%)</b><ul>${st.method?st.method.map(m=>`<li>${esc(m)}</li>`).join('')+'</ul></div><div style="display:none"><ul>':''}<li>36 câu, 5 kỹ năng: Nghe, Nói, Đọc, Viết, Dịch.</li><li>Câu trắc nghiệm: đúng 1 điểm. Câu nói / viết câu / dịch: 2 – 1 – 0 điểm.</li><li>Điểm bài test = trung bình tỉ lệ các kỹ năng đã đánh giá.</li></ul></div>
-    <div class="card"><b>Giáo viên đánh giá (20%) · ${ct}</b><ul>${crit}</ul></div></div>
-  <h3><i>04</i>Chi tiết từng phần · nội dung kiểm tra ${esc(st.legacy?(X.lvl||''):st.name)}</h3>
-  <table class="avoid"><thead><tr><th>Kỹ năng</th><th>Dạng bài</th><th>Nội dung kiểm tra</th><th style="text-align:right">Điểm</th></tr></thead><tbody>${parts}</tbody></table>
-  <h3><i>05</i>Nhận xét của giáo viên</h3>
-  <div class="card note avoid">${esc(X.note)||'<span class="empty">—</span>'}</div>
-  <div class="sig avoid"><div><b>Quản lý chuyên môn</b><div class="sp"></div>${esc(d.manager||'Phạm Minh Khánh Ly')}</div><div><b>Giáo viên</b><div class="sp"></div>${esc(X.teacher)}</div></div>
+  ${st.separate ? `<table class="avoid"><thead><tr><th style="width:34%">Kỹ năng</th><th style="width:33%">Kết quả</th><th>Mức tiếp thu</th></tr></thead><tbody>${SKX.map((sk,i)=>{ const r=R.sc[i], b=bandX(X,r?r.p:null); return `<tr><td style="white-space:nowrap"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${sk.c};margin-right:6px;vertical-align:0"></span><b>${sk.vn}</b> <span style="color:#6b7280;font-family:'Noto Sans SC'">${sk.zh}</span></td><td style="white-space:nowrap">${r?stars(r.p):'<span style="color:#9ca3af">—</span>'}</td><td><span class="chip ${b[0]}">${r?b[1]:'Đánh giá trong buổi học đầu tiên'}</span></td></tr>`; }).join('')}</tbody></table>` : `<table class="avoid"><thead><tr><th>Kỹ năng</th><th style="text-align:right">Điểm</th><th>Tỉ lệ</th><th>Mức</th><th>Nhận xét</th></tr></thead><tbody>${rows}</tbody></table>`}
+  <div class="sm" style="margin-top:6px">${st.separate?'Cách đọc số sao và mức tiếp thu: xem trang Hướng dẫn đọc báo cáo ở cuối.</div><div style="display:none">':''}Mức: ${st.bands ? st.bands.slice().reverse().map(([t,c,l],k,arr)=>`<span class="chip ${c}">${l}</span> ${k===0?`&lt;${arr[1][0]}%`:k===arr.length-1?`${t}%+`:`${t}–${arr[k+1][0]-1}%`}`).join(' · ') : `<span class="chip c1">Mới bắt đầu</span> &lt;40% · <span class="chip c2">Đang phát triển</span> 40–59% · <span class="chip c3">Vững</span> 60–79% · <span class="chip c4">Thành thạo</span> 80%+`}</div>
+  ${st.separate ? canDo(X,R,SKX) : ''}
+  ${st.separate ? '' : `  <h3><i>03</i>Phương pháp đánh giá</h3>
+  <div class="meth avoid"><div class="card"><b>Bài test${st.separate?'':' (80%)'}</b><ul>${st.method?st.method.map(m=>`<li>${esc(m)}</li>`).join('')+'</ul></div><div style="display:none"><ul>':''}<li>36 câu, 5 kỹ năng: Nghe, Nói, Đọc, Viết, Dịch.</li><li>Câu trắc nghiệm: đúng 1 điểm. Câu nói / viết câu / dịch: 2 – 1 – 0 điểm.</li><li>Điểm bài test = trung bình tỉ lệ các kỹ năng đã đánh giá.</li></ul></div>
+    <div class="card"><b>${st.separate?`Thái độ học tập · không cộng vào điểm`:`Giáo viên đánh giá (20%) · ${ct}`}</b><ul>${crit}</ul></div></div>`}
+  <h3><i>${st.separate?'03':'04'}</i>${st.separate?'Kết quả chi tiết':'Chi tiết từng phần · nội dung kiểm tra '+esc(st.legacy?(X.lvl||''):st.name)}</h3>
+  ${st.separate ? detailTable(X,R,SKX) : `<table class="avoid"><thead><tr><th>Kỹ năng</th><th>Dạng bài</th><th>Nội dung kiểm tra</th><th style="text-align:right">Điểm</th></tr></thead><tbody>${parts}</tbody></table>`}
+  ${st.separate ? autoComment(X,R,over,d.edit) : `<h3><i>05</i>Nhận xét của giáo viên</h3>
+  <div class="card note avoid">${esc(X.note)||'<span class="empty">—</span>'}</div>`}
+  <div class="avoid"><p style="font-size:10px;color:#6b7280;font-style:italic;margin:10px 0 0;text-align:center">Bài đánh giá dành cho học sinh chưa học tiếng Trung, nhằm xác định khả năng tiếp thu và mức độ sẵn sàng để xếp lớp phù hợp.</p>
+  <div class="sig" style="margin-top:12px"><div><b>Quản lý chuyên môn</b><div style="font-size:9.5px;color:#9ca3af;font-style:italic;margin-top:2px">(Ký và ghi rõ họ tên)</div><div class="sp"></div>${esc(d.manager||'Phạm Minh Khánh Ly')}</div><div><b>Giáo viên</b><div style="font-size:9.5px;color:#9ca3af;font-style:italic;margin-top:2px">(Ký và ghi rõ họ tên)</div><div class="sp"></div>${esc(X.teacher)}</div></div></div>
+  ${st.separate ? guidePage(X,R,SKX,cl) : ''}
   <div class="foot"><span>Turtle Learn Vietnam · Making Learning Chinese Come Alive</span><span>Báo cáo đánh giá đầu vào</span></div>`;
 }
 function renderDetail(fresh){
@@ -1031,18 +1218,81 @@ function renderDetail(fresh){
   if (fresh || document.activeElement!==$('manager')) $('manager').value = d.manager||'Phạm Minh Khánh Ly';
   const R = calc(X), [rec,why] = recommend(X,R.total);
   $('recAuto').textContent = `Tự động: ${rec}${why?' — '+why:''}`;
-  $('paper').innerHTML = report(X, {recOver:$('recOver').value, manager:$('manager').value});
+  const st = setOf(X); $('edBox').hidden = isSale;
+  for (const id of ['eRes','eAtt','eNote','eBoard']) $(id).closest('label').hidden = !st.separate && id!=='eNote';
+  if (fresh){ const E = d.edit || {}, A = edAuto(X);
+    for (const [id,k] of ED) if (document.activeElement!==$(id)) $(id).value = E[k]!=null ? E[k] : (A[k]||''); }
+  setPaper(report(X, {recOver:$('recOver').value, manager:$('manager').value, edit: edRead(), code: repCode(sel, X)}));
   fitPaper();
+}
+const repCode = (id, X) => `TL-${String(X.date||today()).slice(0,4)}-${String(id||'').replace(/[^a-z0-9]/gi,'').slice(-5).toUpperCase().padStart(5,'0')}`;
+const ED = [['eName','name'],['eAge','age'],['eDate','date'],['eMode','mode'],['eRes','res'],['eAtt','att'],['eNote','note'],['eBoard','board']];
+function edAuto(X){ const d = all.get(sel)||{}; const R = calc(X), over = ($('recOver').value||'').trim();
+  const A = setOf(X).separate ? autoParts(X,R,over) : {note: X.note||''}; return Object.assign({name:X.name||'', age:X.age||'', date:X.date||'', mode:X.mode||''}, A); }
+function edRead(){ const d = all.get(sel); if (!d) return {}; const X = d.sheet||{};
+  const Xi = Object.assign({}, X); for (const k of ['name','age','date','mode']){ const v=$(ED.find(e=>e[1]===k)[0]).value; if (v!=='' && v!==(X[k]||'')) Xi[k]=v; }
+  const A = edAuto(Xi), E = {};
+  for (const [id,k] of ED){ const v = $(id).value, base = ['name','age','date','mode'].includes(k) ? (X[k]||'') : (A[k]||''); if (v.trim() !== String(base).trim()) E[k] = v; }
+  return E; }
+
+/* ---------- xuất PDF khổ A4: lề 12 mm trên/dưới, 10 mm trái/phải; tiêu đề mục luôn đi cùng nội dung ---------- */
+async function a4Pdf(el, fn){
+  const html = el.innerHTML, st = el.getAttribute('style') || '';
+  const ft = [...el.querySelectorAll('.foot span')].map(x=>x.textContent.trim());
+  el.querySelectorAll('.foot').forEach(x=>x.remove());
+  el.style.padding = '0'; el.style.width = '718px'; el.style.boxShadow = 'none';
+  for (const h of [...el.querySelectorAll('h3')]){ const n = h.nextElementSibling; const w = document.createElement('div'); w.className = 'avoid'; w.style.paddingTop = '8px'; h.before(w); w.append(h); if (n && n.offsetHeight < 700) w.append(n); }
+  const footImg = (i, n) => { const W = 1900, H = 60, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0,0,W,H); g.fillStyle = '#e5e7eb'; g.fillRect(0,0,W,3);
+    g.font = '500 25px "Be Vietnam Pro", "Noto Sans SC", sans-serif'; g.fillStyle = '#9ca3af'; g.textBaseline = 'middle';
+    g.textAlign = 'left'; g.fillText(ft[0] || 'Turtle Learn Vietnam · Making Learning Chinese Come Alive', 0, 36);
+    g.textAlign = 'right'; g.fillText(`${ft[1] || ''}${ft[1]?'  ·  ':''}Trang ${i}/${n}`, W, 36);
+    return c.toDataURL('image/png'); };
+  try {
+    await html2pdf().set({filename:fn, margin:[12,10,17,10], image:{type:'jpeg',quality:0.95}, html2canvas:{scale:2,backgroundColor:'#ffffff',scrollX:0,scrollY:0}, jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}, pagebreak:{mode:['css'],avoid:['.avoid','tr']}})
+      .from(el).toPdf().get('pdf').then(pdf => { const n = pdf.internal.getNumberOfPages(); for (let i = 1; i <= n; i++){ pdf.setPage(i); pdf.addImage(footImg(i,n), 'PNG', 10, 297-13, 190, 6); } }).save();
+  } finally { el.innerHTML = html; el.setAttribute('style', st); }
+}
+
+/* ---------- chia báo cáo thành từng trang A4 (xem trên màn hình = đúng như PDF) ---------- */
+const PAGE_H = 1122, PAGE_TOP = 40, PAGE_BOTTOM = 56;
+function setPaper(html){
+  const el = $('paper'); el.classList.remove('paged'); el.innerHTML = html;
+  const ft = [...el.querySelectorAll('.foot span')].map(x=>x.textContent.trim()); el.querySelectorAll('.foot').forEach(x=>x.remove());
+  const kids = [...el.children], groups = [];
+  for (let i=0; i<kids.length; i++){ const k = kids[i];
+    if (k.tagName==='H3' && kids[i+1]){ groups.push([k, kids[i+1]]); i++; } else groups.push([k]); }
+  const wrap = document.createElement('div'); wrap.style.cssText = 'position:absolute;visibility:hidden;left:-9999px;top:0;width:706px';
+  document.body.append(wrap);
+  const hOf = g => { wrap.innerHTML=''; wrap.id=''; const c=document.createElement('div'); c.id='paper'; c.style.cssText='width:706px;padding:1px 0'; wrap.append(c); g.forEach(n=>c.append(n.cloneNode(true))); const r=c.getBoundingClientRect().height; const m=g[0].tagName==='H3'?0:0; return r+m; };
+  // đo bằng một bản sao có cùng CSS #paper
+  el.id = 'paperTmp';
+  const avail = PAGE_H - PAGE_TOP - PAGE_BOTTOM, pages = [[]]; let used = 0;
+  for (const g of groups){ const h = hOf(g); if ((used + h > avail || g[0].classList.contains('newpage')) && pages[pages.length-1].length){ pages.push([]); used = 0; } pages[pages.length-1].push(g); used += h; }
+  wrap.remove(); el.id = 'paper';
+  el.innerHTML = ''; el.classList.add('paged');
+  pages.forEach((pg,i)=>{ const d = document.createElement('div'); d.className = 'a4page'+(i?' pb':''); pg.forEach(g=>g.forEach(n=>d.append(n)));
+    const f = document.createElement('div'); f.className='pfoot'; f.innerHTML = `<span>${esc(ft[0]||'Turtle Learn Vietnam · Making Learning Chinese Come Alive')}</span><span>${esc(ft[1]||'')}${ft[1]?' · ':''}Trang ${i+1}/${pages.length}</span>`; d.append(f); el.append(d); });
+  fitPaper();
+}
+async function pagesPdf(el, fn){
+  el.classList.add('exporting');
+  try {
+    await html2pdf().set({filename:fn, margin:0, image:{type:'jpeg',quality:0.95}, html2canvas:{scale:2,backgroundColor:'#ffffff',scrollX:0,scrollY:0}, jsPDF:{unit:'px',format:[794,1122],hotfixes:['px_scaling'],orientation:'portrait'}, pagebreak:{mode:['css']}}).from(el).save();
+  } finally { el.classList.remove('exporting'); }
 }
 function fitPaper(){ const w=document.querySelector('.paperwrap'); if(!w||w.offsetParent===null) return; const k=Math.min(1,(w.clientWidth-48)/794); document.querySelector('.paperbox').style.zoom=k; }
 new ResizeObserver(fitPaper).observe(document.querySelector('.paperwrap'));
 let tmr=null;
-for (const k of ['recOver','manager']) $(k).addEventListener('input', ()=>{
-  const d=all.get(sel); if(!d) return;
-  $('paper').innerHTML = report(d.sheet||{}, {recOver:$('recOver').value, manager:$('manager').value});
-  clearTimeout(tmr); const id=sel, vals={recOver:$('recOver').value, manager:$('manager').value};
+for (const k of ['recOver','manager',...ED.map(e=>e[0])]) $(k).addEventListener('input', ()=>{
+  const d=all.get(sel); if(!d || isSale) return;
+  const edit = edRead(); d.edit = edit;
+  setPaper(report(d.sheet||{}, {recOver:$('recOver').value, manager:$('manager').value, edit, code: repCode(sel, d.sheet||{})}));
+  clearTimeout(tmr); const id=sel, vals={recOver:$('recOver').value, manager:$('manager').value, edit};
   tmr=setTimeout(async()=>{ try{ await updateDoc(doc(fdb,'reports',id), vals); }catch(e){ $('mMsg').textContent='Chưa lưu được chỉnh sửa.'; } },800);
 });
+$('edReset').addEventListener('click', ()=>{ const d=all.get(sel); if(!d||isSale) return; const X=d.sheet||{}; const A=edAuto(X);
+  for (const [id,k] of ED) $(id).value = A[k]||''; $('eName').dispatchEvent(new Event('input')); });
 let delArmed=false;
 $('delBtn').addEventListener('click', async()=>{
   if(!delArmed){ delArmed=true; $('delBtn').textContent='Bấm lần nữa để xóa'; setTimeout(()=>{delArmed=false;$('delBtn').textContent='Xóa phiếu';},3000); return; }
@@ -1057,7 +1307,7 @@ $('pdfBtn').addEventListener('click', async()=>{
     await document.fonts.ready;
     document.querySelector('.paperbox').style.zoom=1;
     const X=d.sheet||{}; const fn=`Bao_cao_dau_vao_-_${(X.name||'hoc_vien').trim().replace(/\s+/g,'_')}_-_${X.date||today()}.pdf`;
-    await html2pdf().set({filename:fn,margin:0,image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'px',format:[794,1123],hotfixes:['px_scaling']},pagebreak:{mode:['css'],avoid:'.avoid'}}).from($('paper')).save();
+    await pagesPdf($('paper'), fn);
     m.textContent='Đã tải: '+fn;
     try{ await updateDoc(doc(fdb,'reports',sel), {exported:true}); }catch(e){}
   }catch(e){ m.textContent='Không tạo được PDF ('+(e&&e.code||e&&e.message||'lỗi')+').'; }
@@ -1332,7 +1582,7 @@ function fitBox(box){ const w=box.closest('.mpw'); if(!w||w.offsetParent===null)
 async function savePdf(el, name, msgEl){
   if (typeof html2pdf==='undefined'){ msgEl.textContent='Thư viện PDF chưa tải xong, thử lại sau vài giây.'; return; }
   msgEl.textContent='Đang tạo PDF…'; const box=el.parentElement; const z=box.style.zoom; box.style.zoom=1;
-  try{ await document.fonts.ready; await html2pdf().set({filename:name,margin:0,image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'px',format:[794,1123],hotfixes:['px_scaling']},pagebreak:{mode:['css'],avoid:'.avoid'}}).from(el).save(); msgEl.textContent='Đã tải: '+name; }
+  try{ await document.fonts.ready; await a4Pdf(el, name); msgEl.textContent='Đã tải: '+name; }
   catch(e){ msgEl.textContent='Không tạo được PDF.'; } finally{ box.style.zoom=z; }
 }
 const fileName = (n,m) => `Bao_cao_thang_${m}_-_${String(n||'giao_vien').trim().replace(/\s+/g,'_')}.pdf`;

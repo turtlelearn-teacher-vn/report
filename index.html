@@ -276,6 +276,7 @@ textarea{width:100%;min-height:96px;resize:vertical;line-height:1.5}
 .qs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
 .q{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 5px 5px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);transition:border-color .15s,background .15s}
 .q b{font-size:14px;font-weight:600}
+.q .qn{display:flex;flex-direction:column;min-width:0}.q .qn small{font-size:12.5px;color:var(--mut);font-family:'Be Vietnam Pro','Noto Sans SC',sans-serif;line-height:1.3}
 .q.on{border-color:color-mix(in srgb,var(--c) 40%,var(--line));background:color-mix(in srgb,var(--c) 4%,var(--card))}
 .seg{display:inline-flex;background:var(--bg);border-radius:11px;padding:3px;gap:2px;flex-wrap:wrap}
 .seg button{min-width:42px;min-height:40px;border-radius:9px;border:0;background:transparent;font-weight:700;cursor:pointer;font-size:15px;color:var(--mut);transition:background .12s,color .12s}
@@ -307,6 +308,7 @@ textarea{width:100%;min-height:96px;resize:vertical;line-height:1.5}
       <label class="f">Ngày kiểm tra<input id="date" type="date"></label>
       <label class="f">Hình thức<select id="mode"><option>Trực tiếp tại trung tâm</option><option>Test online</option></select></label>
       <label class="f">Giáo viên chấm<input id="teacher" autocomplete="off"></label>
+      <label class="f wide">Bộ đề<select id="set"></select><span class="msg" id="setMsg"></span></label>
       <label class="f">Chương trình<select id="track"><option value="YCT">YCT (thiếu nhi)</option><option value="HSK">HSK</option></select></label>
       <label class="f wide">Cấp độ đề đã làm<select id="lvl"></select></label>
     </div>
@@ -713,13 +715,35 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signO
 import { getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, getDoc, onSnapshot, query, where, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 {
 const LOGO = "data:image/png;base64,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";
-const SK = [
-  {id:'nghe',vn:'Nghe',zh:'听力',c:'#C2570C',grp:[['Câu 1–5 · Nghe, chọn 对/不对',1,5,'tf'],['Câu 6–8 · Nghe, chọn tranh',6,8,'tf'],['Câu 9–11 · Hội thoại, chọn đáp án',9,11,'tf']]},
-  {id:'noi',vn:'Nói',zh:'口语',c:'#B83A64',grp:[['Câu 12 · Nhìn tranh nói',12,12,'pt'],['Câu 13–16 · Trả lời câu hỏi',13,16,'pt']]},
-  {id:'doc',vn:'Đọc',zh:'阅读',c:'#1F6F6B',grp:[['Câu 17–19 · Đọc từ, chọn tranh',17,19,'tf'],['Câu 20–22 · Đoạn văn, đúng/sai',20,22,'tf'],['Câu 23–26 · Nối câu',23,26,'tf']]},
-  {id:'viet',vn:'Viết',zh:'书写',c:'#7A4BA0',grp:[['Câu 27–29 · Viết chữ Hán',27,29,'tf'],['Câu 30–31 · Nhìn tranh viết câu',30,31,'pt']]},
-  {id:'dich',vn:'Dịch',zh:'翻译',c:'#1E5FA8',grp:[['Câu 32–34 · Dịch Việt → Trung',32,34,'pt'],['Câu 35–36 · Sắp xếp câu + nghĩa',35,36,'pt']]},
-];
+/* ---------- bộ đề: số câu, điểm mỗi câu, nội dung (thêm bộ mới vào SETS) ---------- */
+const SKB = {nghe:{vn:'Nghe',zh:'听力',c:'#C2570C'},noi:{vn:'Nói',zh:'口语',c:'#B83A64'},doc:{vn:'Đọc',zh:'阅读',c:'#1F6F6B'},viet:{vn:'Viết',zh:'书写',c:'#7A4BA0'},dich:{vn:'Dịch',zh:'翻译',c:'#1E5FA8'}};
+// nhóm câu: [tiêu đề, câu đầu, câu cuối, 'tf' (đạt/chưa) | 'pt' (0-1-2), điểm mỗi câu, số thứ tự hiển thị đầu tiên]
+const SETS = {
+  bo1:{name:'Bộ 1 · Chưa học · Trẻ em (YCT)', track:'YCT', lvl:'Chưa học (tiền YCT 1)', total:20,
+    method:['28 câu, 5 phần: Nghe, Đọc, Viết, Nói, Dịch. Mỗi phần 4 điểm, tổng 20 điểm.','Nghe, Đọc, Viết: mỗi câu đúng 1 điểm. Nói, Dịch: mỗi câu đạt 0,5 điểm.','Trẻ 3–5 tuổi không làm phần Viết: chấm trên 16 điểm rồi nhân 1,25.'],
+    rec:[[80,'Level 1 nhịp nhanh','Con tiếp thu nhanh các từ vừa học, theo được lớp nhịp nhanh.'],[50,'Level 1 lớp chuẩn','Con nắm được một phần nội dung, học lớp nhịp chuẩn để vững nền.'],[0,'Học thử thêm 1–2 buổi','Con cần làm quen thêm, nên học thử 1–2 buổi rồi xếp lớp.']],
+    order:['nghe','doc','viet','noi','dich'],
+    sk:{
+      nghe:{grp:[['Phần 1 · Nghe cô nói, khoanh tròn tranh đúng',1,4,'tf',1,1]], hint:'Dạy nhanh 3 phút trước: 猫, 狗, 苹果, 水 và 你好, 老师好, 谢谢, 再见', content:'Nghe 4 từ vừa học (猫, 狗, 苹果, 水) và chọn tranh đúng'},
+      doc:{grp:[['Phần 2 · Chữ Hán nào giống hình nào? Nối lại',5,8,'tf',1,1]], hint:'Trẻ 3–5 tuổi: con chỉ tay, cô nối giúp', items:{5:'人',6:'口',7:'山',8:'日'}, content:'Nhận mặt chữ tượng hình 人, 口, 山, 日'},
+      viet:{grp:[['Phần 3 · Tô theo nét chữ mờ rồi tự viết',9,12,'tf',1,1]], hint:'Trẻ 3–5 tuổi không làm phần này: bấm "Chưa đánh giá phần này"', items:{9:'一',10:'二',11:'人',12:'大'}, content:'Tô và viết chữ 一, 二, 人, 大'},
+      noi:{grp:[['A. Nhắc lại theo cô (cô đọc 2 lần)',13,16,'tf',0.5,1],['B. Cô hỏi, con trả lời',17,20,'tf',0.5,5]], hint:'Mỗi câu đạt 0,5 điểm. Đúng từ nhưng sai thanh: không tính đạt ở phần A',
+        items:{13:'你好 nǐ hǎo',14:'谢谢 xièxie',15:'四 sì',16:'鱼 yú',17:'Cô vẫy tay: 你好！',18:'Thẻ con mèo: 这是什么？',19:'Thẻ quả táo: 这是什么？',20:'Cô đưa đồ chơi → 谢谢'}, content:'Nhắc lại âm 你好, 谢谢, 四, 鱼; phản xạ chào hỏi, gọi tên đồ vật'},
+      dich:{grp:[['A. Cô nói tiếng Trung, con nói tiếng Việt',21,24,'tf',0.5,1],['B. Cô hỏi tiếng Việt, con nói tiếng Trung',25,28,'tf',0.5,5]], hint:'Mỗi câu đạt 0,5 điểm. Đúng từ nhưng sai thanh: vẫn tính đạt',
+        items:{21:'猫 → con mèo',22:'苹果 → quả táo',23:'谢谢 → cảm ơn',24:'你好 → xin chào',25:'Con chó → 狗',26:'Nước → 水',27:'Chào cô → 老师好',28:'Tạm biệt → 再见'}, content:'Hiểu nghĩa và nói lại 8 từ, câu chào cơ bản'}
+    }},
+  old36:{name:'Đề chung 36 câu (bản cũ)', legacy:true, order:['nghe','noi','doc','viet','dich'],
+    sk:{nghe:{grp:[['Câu 1–5 · Nghe, chọn 对/不对',1,5,'tf',1,1],['Câu 6–8 · Nghe, chọn tranh',6,8,'tf',1,6],['Câu 9–11 · Hội thoại, chọn đáp án',9,11,'tf',1,9]]},
+      noi:{grp:[['Câu 12 · Nhìn tranh nói',12,12,'pt',1,12],['Câu 13–16 · Trả lời câu hỏi',13,16,'pt',1,13]]},
+      doc:{grp:[['Câu 17–19 · Đọc từ, chọn tranh',17,19,'tf',1,17],['Câu 20–22 · Đoạn văn, đúng/sai',20,22,'tf',1,20],['Câu 23–26 · Nối câu',23,26,'tf',1,23]]},
+      viet:{grp:[['Câu 27–29 · Viết chữ Hán',27,29,'tf',1,27],['Câu 30–31 · Nhìn tranh viết câu',30,31,'pt',1,30]]},
+      dich:{grp:[['Câu 32–34 · Dịch Việt → Trung',32,34,'pt',1,32],['Câu 35–36 · Sắp xếp câu + nghĩa',35,36,'pt',1,35]]}}}
+};
+const DEFSET = 'bo1';
+const setOf = X => SETS[X && X.set] || SETS.old36;
+const skOf = X => { const st=setOf(X); return st.order.map(id=>Object.assign({id}, SKB[id], st.sk[id])); };
+const fmtN = x => (Math.round(x*100)/100).toString().replace('.',',');
+const SK = skOf({set:'old36'});
 const LV = {YCT:['Chưa học (tiền YCT 1)','YCT 1','YCT 2','YCT 3','YCT 4+'],HSK:['Chưa học (HSK 1 từ đầu)','HSK 1','HSK 2','HSK 3','HSK 4','HSK 5']};
 const TL = {'Tiền YCT 1':'Level 1','YCT 1':'Level 4','YCT 2':'Level 5'};
 const CR = {
@@ -752,7 +776,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 const ini = s => String(s||'?').trim().split(/\s+/).pop().slice(0,1).toUpperCase();
 const vnDate = s => !s ? '' : String(s).includes('~') ? 'chưa ghi ngày' : String(s).split('-').reverse().join('/');
-const blank = () => ({name:'',age:'',date:today(),mode:'Trực tiếp tại trung tâm',track:'YCT',lvl:'YCT 1',teacher:'',ans:{},off:{},crit:{},note:'',docId:null});
+const blank = () => ({name:'',age:'',date:today(),mode:'Trực tiếp tại trung tâm',track:'YCT',lvl:'YCT 1',teacher:'',ans:{},off:{},crit:{},note:'',docId:null,set:DEFSET,lvl:SETS[DEFSET].lvl});
 let S = blank();
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(blank(), JSON.parse(raw)); } catch(e) {}
 if (!['Trực tiếp tại trung tâm','Test online'].includes(S.mode)) S.mode = 'Trực tiếp tại trung tâm';
@@ -761,22 +785,26 @@ $('logo').src = LOGO;
 
 /* ---------- scoring (works on any saved sheet X) ---------- */
 const band = p => p == null ? ['c0','Chưa đánh giá',-1] : p < 40 ? ['c1','Mới bắt đầu',0] : p < 60 ? ['c2','Đang phát triển',1] : p < 80 ? ['c3','Vững',2] : ['c4','Thành thạo',3];
-const grpScore = (X,[,a,b,t]) => { let got=0,max=0; for(let n=a;n<=b;n++){max+=t==='tf'?1:2;got+=+((X.ans||{})[n]||0);} return {got,max}; };
+const grpScore = (X,[,a,b,t,w]) => { w=w||1; let got=0,max=0; for(let n=a;n<=b;n++){max+=(t==='tf'?1:2)*w;got+=(+((X.ans||{})[n]||0))*w;} return {got,max}; };
 function skillScore(X, sk){
   if ((X.off||{})[sk.id]) return null;
   let got=0,max=0; for (const g of sk.grp){ const r=grpScore(X,g); got+=r.got; max+=r.max; }
   return {got,max,p:Math.round(got/max*100)};
 }
 function calc(X){
-  const sc = SK.map(sk=>skillScore(X,sk)), done = sc.filter(Boolean);
-  const test = done.length ? Math.round(done.reduce((s,x)=>s+x.p,0)/done.length) : null;
+  const st = setOf(X), sc = skOf(X).map(sk=>skillScore(X,sk)), done = sc.filter(Boolean);
+  const pg = done.reduce((a,x)=>a+x.got,0), pm = done.reduce((a,x)=>a+x.max,0);
+  const test = !done.length ? null : st.legacy ? Math.round(done.reduce((s,x)=>s+x.p,0)/done.length) : Math.round(pg/pm*100);
+  const pts = !done.length || st.legacy ? null : {got:pg, max:pm, scaled: st.total ? Math.round(pg/pm*st.total*100)/100 : null, total: st.total};
   const tr = CR[X.track] ? X.track : 'YCT';
   const cv = CR[tr][1].map((_,i)=>(X.crit||{})[tr+i]).filter(v=>v!=null);
   const gv = cv.length ? Math.round(cv.reduce((a,b)=>a+b,0)/cv.length) : null;
   const total = test==null ? null : gv==null ? test : Math.round(test*0.8 + gv*0.2);
-  return {sc,test,gv,total};
+  return {sc,test,gv,total,pts};
 }
 function recommend(X, total){
+  const st = setOf(X);
+  if (st.rec){ if (total==null) return ['—','']; const r = st.rec.find(([t])=>total>=t) || st.rec[st.rec.length-1]; return [r[1], r[2]]; }
   const L = LV[X.track] || LV.YCT, i = Math.max(0, L.indexOf(X.lvl));
   const first = X.track==='HSK' ? 'HSK 1' : 'Tiền YCT 1';
   const base = i===0 ? first : X.lvl;
@@ -794,15 +822,16 @@ function recommend(X, total){
 /* ---------- teacher sheet ---------- */
 function renderSheet(){
   $('lvl').innerHTML = LV[S.track].map(l=>`<option${l===S.lvl?' selected':''}>${esc(l)}</option>`).join('');
-  $('skills').innerHTML = SK.map(sk=>{
-    const r = skillScore(S, sk), nq = sk.grp.reduce((s,[, a,b])=>s+b-a+1,0);
+  $('set').innerHTML = Object.entries(SETS).filter(([k,v])=>!v.legacy||S.set===k||!S.set).map(([k,v])=>`<option value="${k}"${(S.set||'old36')===k?' selected':''}>${esc(v.name)}</option>`).join('');
+  $('skills').innerHTML = skOf(S).map(sk=>{
+    const r = skillScore(S, sk), nq = sk.grp.reduce((s,[, a,b])=>s+b-a+1,0), mx = sk.grp.reduce((s,g)=>s+grpScore({},g).max,0);
     return `<div class="panel sk${S.off[sk.id]?' off':''}" id="sec-${sk.id}" style="--c:${sk.c}">
-      <div class="ph"><span class="ic" style="background:${sk.c}">${ICO[sk.id]}</span><div><h2>${sk.vn} <span style="font-family:'Noto Sans SC';font-weight:500;color:var(--mut);font-size:16px">${sk.zh}</span></h2><small>${nq} câu</small></div><div class="sc" style="color:${sk.c}">${r?`${r.got}<small>/${r.max}</small>`:'<small>Chưa đánh giá</small>'}</div></div>
+      <div class="ph"><span class="ic" style="background:${sk.c}">${ICO[sk.id]}</span><div><h2>${sk.vn} <span style="font-family:'Noto Sans SC';font-weight:500;color:var(--mut);font-size:16px">${sk.zh}</span></h2><small>${nq} câu · ${fmtN(mx)} điểm</small></div><div class="sc" style="color:${sk.c}">${r?`${fmtN(r.got)}<small>/${fmtN(r.max)}</small>`:'<small>Chưa đánh giá</small>'}</div></div>${sk.hint?`<p class="hint" style="margin:-6px 0 12px">${esc(sk.hint)}</p>`:''}
       <div class="tools"><button class="mini" type="button" data-all="${sk.id}">Đúng / tối đa hết</button><button class="mini" type="button" data-clr="${sk.id}">Xóa phần này</button><button class="mini" type="button" data-off="${sk.id}" aria-pressed="${!!S.off[sk.id]}">Chưa đánh giá phần này</button></div>
-      ${sk.grp.map(([t,a,b,ty])=>`<div class="grp">${t}${ty==='pt'?'<em>2 điểm: đúng và trọn câu · 1 điểm: chỉ được một phần (vài từ) hoặc cần cô gợi ý · 0 điểm: chưa làm được</em>':''}</div><div class="qs">`+
+      ${sk.grp.map(([t,a,b,ty,w,s0])=>`<div class="grp">${t}${ty==='pt'?'<em>2 điểm: đúng và trọn câu · 1 điểm: chỉ được một phần (vài từ) hoặc cần cô gợi ý · 0 điểm: chưa làm được</em>':(w&&w!==1?`<em>Mỗi câu đạt ${fmtN(w)} điểm</em>`:'')}</div><div class="qs">`+
         Array.from({length:b-a+1},(_,k)=>a+k).map(n=>{
-          const v = S.ans[n]; const opts = ty==='tf'?[[1,'✓'],[0,'✗']]:[[2,'2'],[1,'1'],[0,'0']];
-          return `<div class="q${v!=null?' on':''}"><b>Câu ${n}</b><div class="seg">${opts.map(([val,lab])=>`<button type="button" data-q="${n}" data-v="${val}" class="${val===0?'no':''}" aria-pressed="${v===val}" aria-label="Câu ${n}: ${lab}">${lab}</button>`).join('')}</div></div>`;
+          const v = S.ans[n]; const opts = ty==='tf'?[[1,'✓'],[0,'✗']]:[[2,'2'],[1,'1'],[0,'0']]; const lab0 = n-a+(s0||a), it = (sk.items||{})[n];
+          return `<div class="q${v!=null?' on':''}"><div class="qn"><b>Câu ${lab0}</b>${it?`<small>${esc(it)}</small>`:''}</div><div class="seg">${opts.map(([val,lab])=>`<button type="button" data-q="${n}" data-v="${val}" class="${val===0?'no':''}" aria-pressed="${v===val}" aria-label="Câu ${lab0}: ${lab}">${lab}</button>`).join('')}</div></div>`;
         }).join('')+'</div>').join('')}
     </div>`;
   }).join('');
@@ -814,7 +843,7 @@ function renderSheet(){
 }
 function renderProg(){
   const cr = CR[S.track][1].length, cd = CR[S.track][1].filter((_,i)=>S.crit[S.track+i]!=null).length;
-  $('progIn').innerHTML = SK.map(sk=>{ let n=0,d=0; for (const [,a,b] of sk.grp) for(let q=a;q<=b;q++){n++; if(S.ans[q]!=null) d++;}
+  $('progIn').innerHTML = skOf(S).map(sk=>{ let n=0,d=0; for (const [,a,b] of sk.grp) for(let q=a;q<=b;q++){n++; if(S.ans[q]!=null) d++;}
     const off=S.off[sk.id]; return `<a href="#sec-${sk.id}" style="--c:${sk.c}" class="${off||d===n?'done':''}"><i style="background:${sk.c}">${ICO[sk.id]}</i>${sk.vn} <span>${off?'bỏ qua':`${d}/${n}`}</span></a>`; }).join('')
     + `<a href="#sec-gv" style="--c:var(--g)" class="${cd===cr?'done':''}"><i style="background:var(--g)">评</i>Giáo viên <span>${cd}/${cr}</span></a>`;
 }
@@ -825,10 +854,14 @@ function sheetAll(){ renderSheet(); keep(); }
 for (const k of ['name','age','date','mode','teacher','note']) $(k).addEventListener('input', e=>{ S[k]=e.target.value; keep(); });
 $('track').addEventListener('change', e=>{ S.track=e.target.value; S.lvl=LV[S.track][1]; sheetAll(); });
 $('lvl').addEventListener('change', e=>{ S.lvl=e.target.value; keep(); });
+$('set').addEventListener('change', e=>{ const k=e.target.value, st=SETS[k]; if(!st) return;
+  if (Object.keys(S.ans||{}).length && !confirmSet){ confirmSet=true; $('setMsg').textContent='Đổi bộ đề sẽ xóa các câu đã chấm. Chọn lại lần nữa để đổi.'; e.target.value=S.set||'old36'; setTimeout(()=>{confirmSet=false;$('setMsg').textContent='';},4000); return; }
+  confirmSet=false; $('setMsg').textContent=''; S.set=k; S.ans={}; S.off={}; if (st.track){ S.track=st.track; $('track').value=st.track; } if (st.lvl) S.lvl=st.lvl; sheetAll(); });
+let confirmSet=false;
 $('skills').addEventListener('click', e=>{
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.q){ const n=+b.dataset.q, v=+b.dataset.v; if (S.ans[n]===v) delete S.ans[n]; else S.ans[n]=v; }
-  const sk = SK.find(s=>s.id===(b.dataset.all||b.dataset.clr||b.dataset.off));
+  const sk = skOf(S).find(s=>s.id===(b.dataset.all||b.dataset.clr||b.dataset.off));
   if (b.dataset.all) for (const [,a,z,t] of sk.grp) for(let n=a;n<=z;n++) S.ans[n]=t==='tf'?1:2;
   if (b.dataset.clr) for (const [,a,z] of sk.grp) for(let n=a;n<=z;n++) delete S.ans[n];
   if (b.dataset.off) S.off[sk.id] = !S.off[sk.id];
@@ -843,7 +876,7 @@ $('newBtn').addEventListener('click', ()=>{
   if (!armed){ armed=true; $('newBtn').textContent='Bấm lần nữa để xóa trắng'; setTimeout(()=>{armed=false;$('newBtn').textContent='Phiếu mới';},3000); return; }
   armed=false; $('newBtn').textContent='Phiếu mới';
   const k = {teacher:S.teacher, mode:S.mode, track:S.track};
-  S = Object.assign(blank(), k); S.lvl = LV[S.track][1]; fillInputs(); sheetAll(); window.scrollTo(0,0);
+  S = Object.assign(blank(), k); fillInputs(); sheetAll(); window.scrollTo(0,0);
   $('sendMsg').textContent='Đã mở phiếu mới.';
 });
 
@@ -854,7 +887,7 @@ let fdb=null, auth=null, me=null, isMgr=false, isSale=false, access={managers:[]
 const mine = new Map(), all = new Map(); let sel=null, unsubs=[];
 const configured = firebaseConfig.apiKey && firebaseConfig.apiKey!=='DAN_VAO_DAY';
 
-function count(X){ let n=0; for (const sk of SK) if (!(X.off||{})[sk.id]) for (const [,a,b] of sk.grp) for(let q=a;q<=b;q++) if ((X.ans||{})[q]==null) n++; return n; }
+function count(X){ let n=0; for (const sk of skOf(X)) if (!(X.off||{})[sk.id]) for (const [,a,b] of sk.grp) for(let q=a;q<=b;q++) if ((X.ans||{})[q]==null) n++; return n; }
 $('sendBtn').addEventListener('click', async()=>{
   const m=$('sendMsg');
   if (!S.name.trim()){ m.textContent='Cô điền họ tên học viên trước khi gửi nhé.'; $('name').focus(); return; }
@@ -952,11 +985,12 @@ $('list').addEventListener('click', e=>{ const b=e.target.closest('[data-k]'); i
 function report(X, d){
   const R = calc(X), [rec, why] = recommend(X, R.total), over = (d.recOver||'').trim(), finalRec = over || rec;
   const tb = band(R.total), tr = CR[X.track]?X.track:'YCT', [ct, cl] = CR[tr];
-  const rows = SK.map((sk,i)=>{ const r=R.sc[i], b=band(r?r.p:null);
-    return `<tr><td><b style="color:${sk.c}">●</b> <b>${sk.vn}</b> <span style="color:#6b7280">${sk.zh}</span></td><td class="r">${r?`${r.got}/${r.max}`:'—'}</td><td><div class="bar"><span style="width:${r?r.p:0}%;background:${sk.c}"></span></div></td><td><span class="chip ${b[0]}">${b[1]}${r?` · ${r.p}%`:''}</span></td><td class="cm">${r?CMT[sk.id][b[2]]:'Sẽ đánh giá ở buổi học đầu tiên.'}</td></tr>`; }).join('');
-  const tcL = TC[X.lvl] || {};
-  const parts = SK.map((sk,i)=>{ const ct = tcL[sk.id] ? `<td rowspan="${R.sc[i]?sk.grp.length:1}" style="font-size:10.5px;color:#374151;border-left:1px solid #f1f2f4">${esc(tcL[sk.id])}</td>` : `<td rowspan="${R.sc[i]?sk.grp.length:1}"></td>`;
-    return R.sc[i] ? sk.grp.map((g,j)=>{const x=grpScore(X,g);return `<tr>${j===0?`<td rowspan="${sk.grp.length}" style="color:${sk.c};font-weight:600">${sk.vn}</td>`:''}<td>${g[0]}</td>${j===0?ct:''}<td class="r">${x.got}/${x.max}</td></tr>`;}).join('') : `<tr><td style="color:${sk.c};font-weight:600">${sk.vn}</td><td class="empty">Chưa đánh giá</td>${ct}<td class="r">—</td></tr>`; }).join('');
+  const SKX = skOf(X), st = setOf(X);
+  const rows = SKX.map((sk,i)=>{ const r=R.sc[i], b=band(r?r.p:null);
+    return `<tr><td><b style="color:${sk.c}">●</b> <b>${sk.vn}</b> <span style="color:#6b7280">${sk.zh}</span></td><td class="r">${r?`${fmtN(r.got)}/${fmtN(r.max)}`:'—'}</td><td><div class="bar"><span style="width:${r?r.p:0}%;background:${sk.c}"></span></div></td><td><span class="chip ${b[0]}">${b[1]}${r?` · ${r.p}%`:''}</span></td><td class="cm">${r?CMT[sk.id][b[2]]:'Sẽ đánh giá ở buổi học đầu tiên.'}</td></tr>`; }).join('');
+  const tcL = st.legacy ? (TC[X.lvl] || {}) : Object.fromEntries(SKX.map(k=>[k.id,k.content||'']));
+  const parts = SKX.map((sk,i)=>{ const ct = tcL[sk.id] ? `<td rowspan="${R.sc[i]?sk.grp.length:1}" style="font-size:10.5px;color:#374151;border-left:1px solid #f1f2f4">${esc(tcL[sk.id])}</td>` : `<td rowspan="${R.sc[i]?sk.grp.length:1}"></td>`;
+    return R.sc[i] ? sk.grp.map((g,j)=>{const x=grpScore(X,g);return `<tr>${j===0?`<td rowspan="${sk.grp.length}" style="color:${sk.c};font-weight:600">${sk.vn}</td>`:''}<td>${g[0]}</td>${j===0?ct:''}<td class="r">${fmtN(x.got)}/${fmtN(x.max)}</td></tr>`;}).join('') : `<tr><td style="color:${sk.c};font-weight:600">${sk.vn}</td><td class="empty">Chưa đánh giá</td>${ct}<td class="r">—</td></tr>`; }).join('');
   const crit = cl.map((c,i)=>{const v=(X.crit||{})[tr+i];const l=CRV.find(x=>x[1]===v);return `<li>${c}: <b>${l?l[0]:'—'}</b></li>`;}).join('');
   return `
   <div class="hdr"><div style="display:flex;align-items:center;gap:10px"><img src="${LOGO}" alt=""><span style="font-size:26px;font-weight:700;color:#009346">Turtle Learn</span></div><div class="ttl"><h1>BÁO CÁO ĐÁNH GIÁ ĐẦU VÀO</h1><div>PLACEMENT TEST REPORT</div></div></div>
@@ -965,22 +999,22 @@ function report(X, d){
     <div><div class="k">Tuổi / năm sinh</div><div class="v">${esc(X.age)||'—'}</div></div>
     <div><div class="k">Ngày kiểm tra</div><div class="v">${esc(vnDate(X.date))||'—'}</div></div>
     <div><div class="k">Chương trình</div><div class="v">${esc(X.track)}</div></div>
-    <div><div class="k">Cấp độ đề</div><div class="v">${esc(X.lvl)}</div></div>
+    <div><div class="k">${st.legacy?'Cấp độ đề':'Bộ đề'}</div><div class="v">${esc(st.legacy?X.lvl:st.name)}</div></div>
     <div><div class="k">Hình thức</div><div class="v">${esc(X.mode)}</div></div>
   </div>
   <h3><i>01</i>Kết quả tổng hợp</h3>
   <div class="sum avoid">
     <div class="card"><div class="k">Điểm tổng hợp</div><div class="big">${R.total??'—'}<small>/100</small></div><span class="chip ${tb[0]}">${tb[1]}</span></div>
-    <div class="card"><div class="k">Thành phần</div><div class="sm" style="font-size:12px;color:#1f2937;margin-top:6px">Bài test 5 kỹ năng: <b>${R.test??'—'}%</b> × 80%<br>Giáo viên đánh giá: <b>${R.gv??'—'}${R.gv==null?'':'%'}</b> × 20%</div>${R.gv==null&&R.test!=null?'<div class="sm">Chưa có đánh giá GV – tính theo bài test.</div>':''}</div>
+    <div class="card"><div class="k">Thành phần</div><div class="sm" style="font-size:12px;color:#1f2937;margin-top:6px">Bài test 5 kỹ năng: <b>${R.pts?`${fmtN(R.pts.got)}/${fmtN(R.pts.max)} điểm${R.pts.max!==R.pts.total&&R.pts.total?` (quy đổi ${fmtN(R.pts.scaled)}/${R.pts.total})`:''} = `:''}${R.test??'—'}%</b> × 80%<br>Giáo viên đánh giá: <b>${R.gv??'—'}${R.gv==null?'':'%'}</b> × 20%</div>${R.gv==null&&R.test!=null?'<div class="sm">Chưa có đánh giá GV – tính theo bài test.</div>':''}</div>
     <div class="card" style="border-color:#9fd6b2;background:#f3faf5"><div class="k">Đề xuất xếp lớp</div><div class="rec">${esc(finalRec)}</div><div class="sm">${over?'':esc(why)}</div></div>
   </div>
   <h3><i>02</i>Kết quả từng kỹ năng</h3>
   <table class="avoid"><thead><tr><th>Kỹ năng</th><th style="text-align:right">Điểm</th><th>Tỉ lệ</th><th>Mức</th><th>Nhận xét</th></tr></thead><tbody>${rows}</tbody></table>
   <div class="sm" style="margin-top:6px">Mức: <span class="chip c1">Mới bắt đầu</span> &lt;40% · <span class="chip c2">Đang phát triển</span> 40–59% · <span class="chip c3">Vững</span> 60–79% · <span class="chip c4">Thành thạo</span> 80%+</div>
   <h3><i>03</i>Phương pháp đánh giá</h3>
-  <div class="meth avoid"><div class="card"><b>Bài test (80%)</b><ul><li>36 câu, 5 kỹ năng: Nghe, Nói, Đọc, Viết, Dịch.</li><li>Câu trắc nghiệm: đúng 1 điểm. Câu nói / viết câu / dịch: 2 – 1 – 0 điểm.</li><li>Điểm bài test = trung bình tỉ lệ các kỹ năng đã đánh giá.</li></ul></div>
+  <div class="meth avoid"><div class="card"><b>Bài test (80%)</b><ul>${st.method?st.method.map(m=>`<li>${esc(m)}</li>`).join('')+'</ul></div><div style="display:none"><ul>':''}<li>36 câu, 5 kỹ năng: Nghe, Nói, Đọc, Viết, Dịch.</li><li>Câu trắc nghiệm: đúng 1 điểm. Câu nói / viết câu / dịch: 2 – 1 – 0 điểm.</li><li>Điểm bài test = trung bình tỉ lệ các kỹ năng đã đánh giá.</li></ul></div>
     <div class="card"><b>Giáo viên đánh giá (20%) · ${ct}</b><ul>${crit}</ul></div></div>
-  <h3><i>04</i>Chi tiết từng phần · nội dung kiểm tra ${esc(X.lvl||'')}</h3>
+  <h3><i>04</i>Chi tiết từng phần · nội dung kiểm tra ${esc(st.legacy?(X.lvl||''):st.name)}</h3>
   <table class="avoid"><thead><tr><th>Kỹ năng</th><th>Dạng bài</th><th>Nội dung kiểm tra</th><th style="text-align:right">Điểm</th></tr></thead><tbody>${parts}</tbody></table>
   <h3><i>05</i>Nhận xét của giáo viên</h3>
   <div class="card note avoid">${esc(X.note)||'<span class="empty">—</span>'}</div>

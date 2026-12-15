@@ -1235,7 +1235,7 @@ function renderDetail(fresh){
   $('trialBox').style.display = $('trialSel').value==='1' ? 'grid' : 'none'; for (const id of ['trialSel','trialDate','trialTime']) $(id).disabled = isSale;
   const R = calc(X), [rec,why] = recommend(X,R.total);
   $('recAuto').textContent = `Tự động: ${rec}${why?' — '+why:''}`;
-  const st = setOf(X); $('edBox').hidden = isSale;
+  const st = setOf(X); $('edBox').hidden = isSale; document.querySelector('#det .edit').style.display = isSale ? 'none' : ''; $('recAuto').style.display = isSale ? 'none' : '';
   for (const id of ['eRes','eAtt','eNote','eBoard']) $(id).closest('label').hidden = !st.separate && id!=='eNote';
   if (fresh){ const E = d.edit || {}, A = edAuto(X); lastAuto = A;
     for (const [id,k] of ED) if (document.activeElement!==$(id)) $(id).value = E[k]!=null ? E[k] : (A[k]||''); }

@@ -703,6 +703,8 @@ label.f input:focus,label.f select:focus,textarea:focus,.search:focus{border-col
         <div class="edit">
           <label class="f">Đề xuất lớp (để trống = đề xuất tự động)<input id="recOver" autocomplete="off"></label>
           <label class="f">Quản lý chuyên môn ký tên<input id="manager" autocomplete="off"></label>
+          <label class="f">Kết luận<select id="trialSel"><option value="">Xếp lớp theo đề xuất</option><option value="1">Cần đánh giá thêm – hẹn học thử</option></select></label>
+          <div id="trialBox" style="display:none;grid-template-columns:1.4fr 1fr;gap:10px"><label class="f">Ngày học thử<input id="trialDate" type="date"></label><label class="f">Giờ<input id="trialTime" placeholder="VD: 9:00" autocomplete="off"></label></div>
         </div>
         <p class="hint" id="recAuto"></p>
         <details id="edBox" class="edbox"><summary>✎ Chỉnh sửa nội dung báo cáo</summary>
@@ -1053,8 +1055,12 @@ function renderList(){
 }
 $('q').addEventListener('input', renderList);
 $('list').addEventListener('click', e=>{ const b=e.target.closest('[data-k]'); if(!b) return; sel=b.dataset.k; $('mMsg').textContent=''; renderList(); renderDetail(true); if (innerWidth<1100) $('detail').scrollIntoView({behavior:'smooth'}); });
-function recCard(X,R,over){
+const WDT = ['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+const trialWhen = T => { if (!T || !T.date) return T && T.time ? `lúc ${T.time}` : ''; const [y,m,dd] = T.date.split('-').map(Number); const w = WDT[new Date(y,m-1,dd).getDay()]; return `${w}, ngày ${String(dd).padStart(2,'0')}/${String(m).padStart(2,'0')}/${y}${T.time?` lúc ${T.time}`:''}`; };
+function recCard(X,R,over,T){
   const r = recommend(X,R.total), i = r.info || {};
+  if (T && T.on){ const row2 = (k,v) => `<tr><td style="color:#6b7280;padding:3px 8px 3px 0;border:0;white-space:nowrap;font-size:10.5px">${k}</td><td style="padding:3px 0;border:0;font-size:11px;font-weight:600;color:#1f2937">${v}</td></tr>`;
+    return `<div class="card" style="border-color:#f3d19e;background:#fffaf1"><div class="k">Đề xuất xếp lớp</div><div class="rec" style="font-size:17px;color:#b45309">Cần đánh giá thêm</div><span class="chip c2" style="margin:4px 0 6px">Học thử</span><table style="margin:2px 0 0;width:auto"><tbody>${row2('Lịch học thử', esc(trialWhen(T)||'Sẽ thông báo'))}${(over||i.lv)?row2('Lớp dự kiến', esc(over||i.lv)):''}</tbody></table></div>`; }
   if (over) return `<div class="card" style="border-color:#9fd6b2;background:#f3faf5"><div class="k">Đề xuất xếp lớp</div><div class="rec">${esc(over)}</div><div class="sm" style="margin-top:6px">Theo đánh giá của quản lý chuyên môn.</div></div>`;
   if (!i.prog) return `<div class="card" style="border-color:#9fd6b2;background:#f3faf5"><div class="k">Đề xuất xếp lớp</div><div class="rec">${esc(r[0])}</div><div class="sm">${esc(r[1])}</div></div>`;
   const row = (k,v) => `<tr><td style="color:#6b7280;padding:3px 8px 3px 0;border:0;white-space:nowrap;font-size:10.5px">${k}</td><td style="padding:3px 0;border:0;font-size:11px;font-weight:600;color:#1f2937">${v}</td></tr>`;
@@ -1081,6 +1087,8 @@ function homeTips(X,R,SKX){
   for (const g of (H.gen||[])) if (out.length<3) out.push(g);
   return out;
 }
+const CRD = {YCT:['Con chú ý khi cô hướng dẫn, nghe hết yêu cầu trước khi làm.','Con phối hợp với cô, làm đúng các bước cô đưa ra.','Con chủ động nói, nhắc lại và trả lời bằng tiếng Trung.','Con tỏ ra thích thú, tích cực với các hoạt động.','Con duy trì sự tập trung từ đầu đến cuối buổi đánh giá.'],
+  HSK:['Phát âm rõ, đúng thanh điệu.','Nói trôi chảy, ít ngập ngừng.','Vốn từ phù hợp với chủ đề.','Đặt câu đúng ngữ pháp.','Phản xạ nhanh khi giao tiếp.']};
 function guidePage(X,R,SKX,cl){
   const st = setOf(X), lv = (recommend(X,R.total).info||{}).lv || '';
   const th = 'font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:#6b7280;font-weight:500;text-align:left;padding:5px 8px;border-bottom:1px solid #e5e7eb';
@@ -1097,8 +1105,10 @@ function guidePage(X,R,SKX,cl){
   <div class="avoid" style="margin-bottom:16px">${hd('1. Mức độ tiếp thu')}<table style="width:100%;border-collapse:collapse"><thead><tr><th style="${th}">Số sao</th><th style="${th}">Mức</th><th style="${th}">Tỉ lệ đạt</th><th style="${th}">Ý nghĩa</th></tr></thead><tbody>${bands}</tbody></table>
   <div style="font-size:10px;color:#6b7280;margin-top:5px">Số sao ở mục 02 thể hiện mức độ tiếp thu của con ở từng kỹ năng sau phần làm quen từ mới.</div></div>
   <div class="avoid" style="margin-bottom:16px">${hd('2. Cấu trúc bài đánh giá và cách tính điểm')}<table style="width:100%;border-collapse:collapse"><thead><tr><th style="${th}">Kỹ năng</th><th style="${th}">Dạng bài</th><th style="${th};text-align:right">Số câu</th><th style="${th};text-align:right">Điểm/câu</th><th style="${th};text-align:right">Tối đa</th></tr></thead><tbody>${parts}<tr><td colspan="2" style="${td};font-weight:700;border-top:1.5px solid #d1d5db">Tổng cộng</td><td style="${td};text-align:right;font-weight:700;border-top:1.5px solid #d1d5db">${SKX.filter(k=>!k.skip).reduce((a,k)=>a+k.grp.reduce((b,g)=>b+g[2]-g[1]+1,0),0)}</td><td style="${td};border-top:1.5px solid #d1d5db"></td><td style="${td};text-align:right;font-weight:700;border-top:1.5px solid #d1d5db">100</td></tr></tbody></table>
-  <div style="font-size:10px;color:#6b7280;margin-top:5px">Phần Viết được đánh giá trong buổi học đầu tiên. Thái độ học tập được giáo viên đánh giá theo ${cl.length} tiêu chí, không cộng vào điểm.</div></div>
-  <div class="avoid" style="margin-bottom:16px">${hd('3. Lộ trình học tại Turtle Learn')}<table style="width:100%;border-collapse:collapse"><thead><tr><th style="${th}">Giai đoạn</th><th style="${th}">Cấp độ</th><th style="${th}">Độ tuổi bắt đầu</th><th style="${th}">Mục tiêu đầu ra</th></tr></thead><tbody>${roadRows}</tbody></table>
+  <div style="font-size:10px;color:#6b7280;margin-top:5px">Phần Viết được đánh giá trong buổi học đầu tiên.</div></div>
+  <div class="avoid" style="margin-bottom:16px">${hd('3. Đánh giá thái độ học tập của giáo viên')}<table style="width:100%;border-collapse:collapse"><thead><tr><th style="${th}">Tiêu chí</th><th style="${th}">Giáo viên quan sát</th><th style="${th};text-align:right">Kết quả của con</th></tr></thead><tbody>${cl.map((c,i)=>{ const v=(X.crit||{})[(CR[X.track]?X.track:'YCT')+i]; const l=CRV.find(x=>x[1]===v); const cls = v>=100?'c4':v>=70?'c3':v!=null?'c2':'c0'; return `<tr><td style="${td};white-space:nowrap;font-weight:600">${esc(c)}</td><td style="${td};color:#4b5563">${esc((CRD[X.track]||CRD.YCT)[i]||'')}</td><td style="${td};text-align:right">${l?`<span class="chip ${cls}">${l[0]}</span>`:'—'}</td></tr>`; }).join('')}</tbody></table>
+  <div style="font-size:10px;color:#6b7280;margin-top:5px">Mỗi tiêu chí xếp một trong ba mức: <b>Tốt</b> – con thể hiện rõ và thường xuyên; <b>Khá</b> – con thể hiện nhưng chưa đều; <b>Cần cố gắng</b> – con cần giáo viên hỗ trợ thêm. Phần này không cộng vào điểm bài test, chỉ dùng để giáo viên điều chỉnh phương pháp dạy phù hợp với con.</div></div>
+  <div class="avoid" style="margin-bottom:16px">${hd('4. Lộ trình học tại Turtle Learn')}<table style="width:100%;border-collapse:collapse"><thead><tr><th style="${th}">Giai đoạn</th><th style="${th}">Cấp độ</th><th style="${th}">Độ tuổi bắt đầu</th><th style="${th}">Mục tiêu đầu ra</th></tr></thead><tbody>${roadRows}</tbody></table>
   <div style="font-size:10px;color:#6b7280;margin-top:5px">Mỗi cấp độ gồm 80 buổi học. Khi hoàn thành, học sinh làm bài đánh giá đầu ra để xét lên cấp độ phù hợp.</div></div>
   <div class="avoid" style="font-size:10.5px;color:#374151;background:#f6f8f7;border-radius:8px;padding:10px 12px;line-height:1.55">Mọi thắc mắc về báo cáo, phụ huynh vui lòng liên hệ bộ phận tư vấn Turtle Learn và cung cấp <b>mã báo cáo</b> in ở đầu trang 1 để được hỗ trợ nhanh nhất.</div>`;
 }
@@ -1112,7 +1122,7 @@ function detailTable(X,R,SKX){
   }).join('');
   return `<table class="avoid"><thead><tr><th style="width:92px">Kỹ năng</th><th style="width:24%">Dạng bài</th><th>Năng lực đánh giá</th><th style="text-align:right;width:56px">Điểm</th></tr></thead><tbody>${body}${R.pts?`<tr><td colspan="3" style="border-top:1.5px solid #d1d5db;border-bottom:0;font-weight:700;color:#1f2937;padding-top:8px">Tổng cộng</td><td class="r" style="border-top:1.5px solid #d1d5db;border-bottom:0;padding-top:8px;font-size:12.5px;color:#00733a">${fmtN(R.pts.total===100?R.pts.scaled:R.pts.got)}/${R.pts.total===100?100:fmtN(R.pts.max)}</td></tr>`:''}</tbody></table>`;
 }
-function autoParts(X,R,over){
+function autoParts(X,R,over,T){
   const st = setOf(X), SKX = skOf(X), tr = CR[X.track]?X.track:'YCT', cl = CR[tr][1];
   const done = SKX.map((sk,i)=>({sk, r:R.sc[i]})).filter(x=>x.r);
   const full = done.filter(x=>x.r.p>=100).map(x=>x.sk.vn), strong = done.filter(x=>x.r.p>=75&&x.r.p<100).map(x=>x.sk.vn);
@@ -1143,6 +1153,7 @@ function autoParts(X,R,over){
   const tips = st.tips || {};
   const focus = [...new Set(weakG.map(w=>w.sk.id))].slice(0,2).map(id=>tips[id]).filter(Boolean);
   let h = over ? `Căn cứ kết quả đánh giá đầu vào, Ban chuyên môn đề xuất con bắt đầu chương trình học tại ${over}.` : i.prog ? `Căn cứ kết quả đánh giá đầu vào, Ban chuyên môn đề xuất con bắt đầu chương trình học tại ${i.lv} (giai đoạn ${i.stage}), với mục tiêu đầu ra tương đương ${i.out}. ${i.why||''}` : sentence(r[0]);
+  if (T && T.on){ const w = trialWhen(T); h = `Căn cứ kết quả đánh giá đầu vào, Ban chuyên môn đề xuất con tham gia một buổi học thử${w?` vào ${w}`:''} để giáo viên đánh giá thêm trước khi xếp lớp chính thức.${(over||i.lv)?` Lớp dự kiến: ${over||i.lv}${!over&&i.stage?` (giai đoạn ${i.stage})`:''}.`:''} Sau buổi học thử, Turtle Learn sẽ thông báo kết quả xếp lớp tới phụ huynh.`; P.push(['Định hướng học tập', h]); return {res: P[0][1], att: P.length>2 ? P[1][1] : '', note, board: h}; }
   if (focus.length) h += ` ${/Trong những buổi đầu/.test(h)?'Bên cạnh đó':'Trong giai đoạn đầu'}, lớp học sẽ chú trọng ${focus.join('; đồng thời ')}.`;
   if (i.course && !over) h += ' '+i.course;
   if (i.classNote && !over) h += ' '+i.classNote;
@@ -1150,8 +1161,8 @@ function autoParts(X,R,over){
   P.push(['Định hướng học tập', h.trim()]);
   return {res: P[0][1], att: P.length>2 ? P[1][1] : '', note, board: P[P.length-1][1]};
 }
-function autoComment(X,R,over,E){
-  const A = autoParts(X,R,over); E = E || {};
+function autoComment(X,R,over,E,T){
+  const A = autoParts(X,R,over,T); E = E || {};
   const g = k => E[k]!=null ? sentence(E[k]) : A[k];
   const res = g('res'), att = g('att'), note = g('note'), board = g('board');
   const P = [['Kết quả bài test', res]]; if (att) P.push(['Thái độ học tập', att]); P.push(['Định hướng học tập', board]);
@@ -1164,7 +1175,7 @@ function autoComment(X,R,over,E){
 function sepCards(X,R,tb,tr,cl){
   const n = cl.length, v = cl.map((_,i)=>(X.crit||{})[tr+i]).filter(x=>x!=null), good = v.filter(x=>x>=100).length;
   return `<div class="card"><div class="k">Điểm bài test</div>${R.pts&&R.pts.total===100 ? `<div class="big">${fmtN(R.pts.scaled)}<small>/100</small></div><div class="sm" style="margin:2px 0 6px">${R.pts.qd}/${R.pts.qn} câu đạt</div>` : `<div class="big">${R.pts?fmtN(R.pts.got):'—'}<small>/${R.pts?fmtN(R.pts.max):'—'}</small></div><div class="sm" style="margin:2px 0 6px">${R.pts&&R.pts.total?`Quy đổi ${fmtN(R.pts.scaled)}/${R.pts.total} · `:''}${R.test??'—'}%</div>`}<span class="chip ${tb[0]}">${tb[1]}</span></div>
-    <div class="card"><div class="k">Thái độ học tập</div><div class="rec" style="font-size:20px;margin-top:4px">${attLabel(R.gv)}</div><div class="sm">${v.length?`${good}/${n} tiêu chí đạt mức Tốt`:'Chưa có đánh giá của giáo viên'}</div></div>
+    <div class="card"><div class="k">Thái độ học tập</div><div class="rec" style="font-size:20px;margin-top:4px">${attLabel(R.gv)}</div><div class="sm">${v.length?`${good}/${n} tiêu chí đạt mức Tốt`:'Chưa có đánh giá của giáo viên'}</div><div class="sm" style="margin-top:4px">Dùng để giáo viên điều chỉnh phương pháp dạy phù hợp với con.</div></div>
 `;
 }
 function report(X, d){
@@ -1192,7 +1203,7 @@ function report(X, d){
   <div class="sum avoid">
     ${st.separate ? sepCards(X,R,tb,tr,cl) : `<div class="card"><div class="k">Điểm tổng hợp</div><div class="big">${R.total??'—'}<small>/100</small></div><span class="chip ${tb[0]}">${tb[1]}</span></div>
     <div class="card"><div class="k">Thành phần</div><div class="sm" style="font-size:12px;color:#1f2937;margin-top:6px">Bài test${st.legacy?' 5 kỹ năng':''}: <b>${R.pts?`${fmtN(R.pts.got)}/${fmtN(R.pts.max)} điểm${R.pts.max!==R.pts.total&&R.pts.total?` (quy đổi ${fmtN(R.pts.scaled)}/${R.pts.total})`:''} = `:''}${R.test??'—'}%</b> × 80%<br>Giáo viên đánh giá: <b>${R.gv??'—'}${R.gv==null?'':'%'}</b> × 20%</div>${R.gv==null&&R.test!=null?'<div class="sm">Chưa có đánh giá GV – tính theo bài test.</div>':''}</div>`}
-    ${st.separate ? recCard(X,R,over) : `<div class="card" style="border-color:#9fd6b2;background:#f3faf5"><div class="k">Đề xuất xếp lớp</div><div class="rec">${esc(finalRec)}</div><div class="sm">${over?'':esc(why)}</div></div>`}
+    ${st.separate ? recCard(X,R,over,d.T) : `<div class="card" style="border-color:#9fd6b2;background:#f3faf5"><div class="k">Đề xuất xếp lớp</div><div class="rec">${esc(finalRec)}</div><div class="sm">${over?'':esc(why)}</div></div>`}
   </div>
   <h3><i>02</i>Kết quả từng kỹ năng</h3>
   ${st.separate ? `<table class="avoid"><thead><tr><th style="width:34%">Kỹ năng</th><th style="width:33%">Kết quả</th><th>Mức tiếp thu</th></tr></thead><tbody>${SKX.map((sk,i)=>{ const r=R.sc[i], b=bandX(X,r?r.p:null); return `<tr><td style="white-space:nowrap"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${sk.c};margin-right:6px;vertical-align:0"></span><b>${sk.vn}</b> <span style="color:#6b7280;font-family:'Noto Sans SC'">${sk.zh}</span></td><td style="white-space:nowrap">${r?stars(r.p):'<span style="color:#9ca3af">—</span>'}</td><td><span class="chip ${b[0]}">${r?b[1]:'Đánh giá trong buổi học đầu tiên'}</span></td></tr>`; }).join('')}</tbody></table>` : `<table class="avoid"><thead><tr><th>Kỹ năng</th><th style="text-align:right">Điểm</th><th>Tỉ lệ</th><th>Mức</th><th>Nhận xét</th></tr></thead><tbody>${rows}</tbody></table>`}
@@ -1203,7 +1214,7 @@ function report(X, d){
     <div class="card"><b>${st.separate?`Thái độ học tập · không cộng vào điểm`:`Giáo viên đánh giá (20%) · ${ct}`}</b><ul>${crit}</ul></div></div>`}
   <h3><i>${st.separate?'03':'04'}</i>${st.separate?'Kết quả chi tiết':'Chi tiết từng phần · nội dung kiểm tra '+esc(st.legacy?(X.lvl||''):st.name)}</h3>
   ${st.separate ? detailTable(X,R,SKX) : `<table class="avoid"><thead><tr><th>Kỹ năng</th><th>Dạng bài</th><th>Nội dung kiểm tra</th><th style="text-align:right">Điểm</th></tr></thead><tbody>${parts}</tbody></table>`}
-  ${st.separate ? autoComment(X,R,over,d.edit) : `<h3><i>05</i>Nhận xét của giáo viên</h3>
+  ${st.separate ? autoComment(X,R,over,d.edit,d.T) : `<h3><i>05</i>Nhận xét của giáo viên</h3>
   <div class="card note avoid">${esc(X.note)||'<span class="empty">—</span>'}</div>`}
   <div class="avoid"><p style="font-size:10px;color:#6b7280;font-style:italic;margin:10px 0 0;text-align:center">Bài đánh giá dành cho học sinh chưa học tiếng Trung, nhằm xác định khả năng tiếp thu và mức độ sẵn sàng để xếp lớp phù hợp.</p>
   <div class="sig" style="margin-top:12px"><div><b>Quản lý chuyên môn</b><div style="font-size:9.5px;color:#9ca3af;font-style:italic;margin-top:2px">(Ký và ghi rõ họ tên)</div><div class="sp"></div>${esc(d.manager||'Phạm Minh Khánh Ly')}</div><div><b>Giáo viên</b><div style="font-size:9.5px;color:#9ca3af;font-style:italic;margin-top:2px">(Ký và ghi rõ họ tên)</div><div class="sp"></div>${esc(X.teacher)}</div></div></div>
@@ -1216,19 +1227,23 @@ function renderDetail(fresh){
   $('dName').textContent = X.name || '—';
   if (fresh || document.activeElement!==$('recOver')) $('recOver').value = d.recOver||'';
   if (fresh || document.activeElement!==$('manager')) $('manager').value = d.manager||'Phạm Minh Khánh Ly';
+  if (fresh){ $('trialSel').value = d.trial ? '1' : ''; $('trialDate').value = d.trialDate||''; $('trialTime').value = d.trialTime||''; }
+  $('trialBox').style.display = $('trialSel').value==='1' ? 'grid' : 'none'; for (const id of ['trialSel','trialDate','trialTime']) $(id).disabled = isSale;
   const R = calc(X), [rec,why] = recommend(X,R.total);
   $('recAuto').textContent = `Tự động: ${rec}${why?' — '+why:''}`;
   const st = setOf(X); $('edBox').hidden = isSale;
   for (const id of ['eRes','eAtt','eNote','eBoard']) $(id).closest('label').hidden = !st.separate && id!=='eNote';
-  if (fresh){ const E = d.edit || {}, A = edAuto(X);
+  if (fresh){ const E = d.edit || {}, A = edAuto(X); lastAuto = A;
     for (const [id,k] of ED) if (document.activeElement!==$(id)) $(id).value = E[k]!=null ? E[k] : (A[k]||''); }
-  setPaper(report(X, {recOver:$('recOver').value, manager:$('manager').value, edit: edRead(), code: repCode(sel, X)}));
+  setPaper(report(X, {recOver:$('recOver').value, manager:$('manager').value, edit: edRead(), T: trialUI(), code: repCode(sel, X)}));
   fitPaper();
 }
 const repCode = (id, X) => `TL-${String(X.date||today()).slice(0,4)}-${String(id||'').replace(/[^a-z0-9]/gi,'').slice(-5).toUpperCase().padStart(5,'0')}`;
+let lastAuto = {};
+const trialUI = () => ({on: $('trialSel').value==='1', date: $('trialDate').value, time: $('trialTime').value.trim()});
 const ED = [['eName','name'],['eAge','age'],['eDate','date'],['eMode','mode'],['eRes','res'],['eAtt','att'],['eNote','note'],['eBoard','board']];
 function edAuto(X){ const d = all.get(sel)||{}; const R = calc(X), over = ($('recOver').value||'').trim();
-  const A = setOf(X).separate ? autoParts(X,R,over) : {note: X.note||''}; return Object.assign({name:X.name||'', age:X.age||'', date:X.date||'', mode:X.mode||''}, A); }
+  const A = setOf(X).separate ? autoParts(X,R,over,trialUI()) : {note: X.note||''}; return Object.assign({name:X.name||'', age:X.age||'', date:X.date||'', mode:X.mode||''}, A); }
 function edRead(){ const d = all.get(sel); if (!d) return {}; const X = d.sheet||{};
   const Xi = Object.assign({}, X); for (const k of ['name','age','date','mode']){ const v=$(ED.find(e=>e[1]===k)[0]).value; if (v!=='' && v!==(X[k]||'')) Xi[k]=v; }
   const A = edAuto(Xi), E = {};
@@ -1284,11 +1299,13 @@ async function pagesPdf(el, fn){
 function fitPaper(){ const w=document.querySelector('.paperwrap'); if(!w||w.offsetParent===null) return; const k=Math.min(1,(w.clientWidth-48)/794); document.querySelector('.paperbox').style.zoom=k; }
 new ResizeObserver(fitPaper).observe(document.querySelector('.paperwrap'));
 let tmr=null;
-for (const k of ['recOver','manager',...ED.map(e=>e[0])]) $(k).addEventListener('input', ()=>{
+for (const k of ['recOver','manager','trialSel','trialDate','trialTime',...ED.map(e=>e[0])]) $(k).addEventListener('input', ()=>{
+  { const d0=all.get(sel); if (d0 && ['recOver','trialSel','trialDate','trialTime'].includes(k)){ const A=edAuto(d0.sheet||{}); for (const [id,kk] of ED) if (!['name','age','date','mode'].includes(kk) && $(id).value.trim()===String(lastAuto[kk]||'').trim()) $(id).value = A[kk]||''; lastAuto = A; } }
+  $('trialBox').style.display = $('trialSel').value==='1' ? 'grid' : 'none';
   const d=all.get(sel); if(!d || isSale) return;
   const edit = edRead(); d.edit = edit;
-  setPaper(report(d.sheet||{}, {recOver:$('recOver').value, manager:$('manager').value, edit, code: repCode(sel, d.sheet||{})}));
-  clearTimeout(tmr); const id=sel, vals={recOver:$('recOver').value, manager:$('manager').value, edit};
+  setPaper(report(d.sheet||{}, {recOver:$('recOver').value, manager:$('manager').value, edit, T: trialUI(), code: repCode(sel, d.sheet||{})}));
+  clearTimeout(tmr); const id=sel, T=trialUI(), vals={recOver:$('recOver').value, manager:$('manager').value, edit, trial:T.on, trialDate:T.date, trialTime:T.time};
   tmr=setTimeout(async()=>{ try{ await updateDoc(doc(fdb,'reports',id), vals); }catch(e){ $('mMsg').textContent='Chưa lưu được chỉnh sửa.'; } },800);
 });
 $('edReset').addEventListener('click', ()=>{ const d=all.get(sel); if(!d||isSale) return; const X=d.sheet||{}; const A=edAuto(X);

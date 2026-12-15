@@ -720,17 +720,18 @@ const SKB = {nghe:{vn:'Nghe',zh:'听力',c:'#C2570C'},noi:{vn:'Nói',zh:'口语'
 // nhóm câu: [tiêu đề, câu đầu, câu cuối, 'tf' (đạt/chưa) | 'pt' (0-1-2), điểm mỗi câu, số thứ tự hiển thị đầu tiên]
 const SETS = {
   bo1:{name:'Bộ 1 · Chưa học · Trẻ em (YCT)', track:'YCT', lvl:'Chưa học (tiền YCT 1)', total:20,
-    method:['28 câu, 5 phần: Nghe, Đọc, Viết, Nói, Dịch. Mỗi phần 4 điểm, tổng 20 điểm.','Nghe, Đọc, Viết: mỗi câu đúng 1 điểm. Nói, Dịch: mỗi câu đạt 0,5 điểm.','Trẻ 3–5 tuổi không làm phần Viết: chấm trên 16 điểm rồi nhân 1,25.'],
+    method:['24 câu, 4 phần: Nghe, Nói, Đọc, Dịch. Mỗi phần 4 điểm, tổng 16 điểm, quy đổi sang thang 20 (nhân 1,25).','Nghe, Đọc: mỗi câu đúng 1 điểm. Nói, Dịch: mỗi câu đạt 0,5 điểm.','Trước bài test, cô dạy nhanh 6 từ: 猫, 狗, 苹果, 水, 谢谢, 你好. Phần Viết sẽ đánh giá ở buổi học đầu tiên.'],
     rec:[[80,'Level 1 nhịp nhanh','Con tiếp thu nhanh các từ vừa học, theo được lớp nhịp nhanh.'],[50,'Level 1 lớp chuẩn','Con nắm được một phần nội dung, học lớp nhịp chuẩn để vững nền.'],[0,'Học thử thêm 1–2 buổi','Con cần làm quen thêm, nên học thử 1–2 buổi rồi xếp lớp.']],
-    order:['nghe','doc','viet','noi','dich'],
+    order:['nghe','noi','doc','viet','dich'],
     sk:{
-      nghe:{grp:[['Phần 1 · Nghe cô nói, khoanh tròn tranh đúng',1,4,'tf',1,1]], hint:'Dạy nhanh 3 phút trước: 猫, 狗, 苹果, 水 và 你好, 老师好, 谢谢, 再见', content:'Nghe 4 từ vừa học (猫, 狗, 苹果, 水) và chọn tranh đúng'},
-      doc:{grp:[['Phần 2 · Chữ Hán nào giống hình nào? Nối lại',5,8,'tf',1,1]], hint:'Trẻ 3–5 tuổi: con chỉ tay, cô nối giúp', items:{5:'人',6:'口',7:'山',8:'日'}, content:'Nhận mặt chữ tượng hình 人, 口, 山, 日'},
-      viet:{grp:[['Phần 3 · Tô theo nét chữ mờ rồi tự viết',9,12,'tf',1,1]], hint:'Trẻ 3–5 tuổi không làm phần này: bấm "Chưa đánh giá phần này"', items:{9:'一',10:'二',11:'人',12:'大'}, content:'Tô và viết chữ 一, 二, 人, 大'},
-      noi:{grp:[['A. Nhắc lại theo cô (cô đọc 2 lần)',13,16,'tf',0.5,1],['B. Cô hỏi, con trả lời',17,20,'tf',0.5,5]], hint:'Mỗi câu đạt 0,5 điểm. Đúng từ nhưng sai thanh: không tính đạt ở phần A',
-        items:{13:'你好 nǐ hǎo',14:'谢谢 xièxie',15:'四 sì',16:'鱼 yú',17:'Cô vẫy tay: 你好！',18:'Thẻ con mèo: 这是什么？',19:'Thẻ quả táo: 这是什么？',20:'Cô đưa đồ chơi → 谢谢'}, content:'Nhắc lại âm 你好, 谢谢, 四, 鱼; phản xạ chào hỏi, gọi tên đồ vật'},
-      dich:{grp:[['A. Cô nói tiếng Trung, con nói tiếng Việt',21,24,'tf',0.5,1],['B. Cô hỏi tiếng Việt, con nói tiếng Trung',25,28,'tf',0.5,5]], hint:'Mỗi câu đạt 0,5 điểm. Đúng từ nhưng sai thanh: vẫn tính đạt',
-        items:{21:'猫 → con mèo',22:'苹果 → quả táo',23:'谢谢 → cảm ơn',24:'你好 → xin chào',25:'Con chó → 狗',26:'Nước → 水',27:'Chào cô → 老师好',28:'Tạm biệt → 再见'}, content:'Hiểu nghĩa và nói lại 8 từ, câu chào cơ bản'}
+      nghe:{grp:[['Phần 1 · Nghe cô đọc, chọn tranh đúng',1,4,'tf',1,1]], hint:'Trước bài test cô dạy nhanh 6 từ: 猫 māo, 狗 gǒu, 苹果 píngguǒ, 水 shuǐ, 谢谢 xièxie, 你好 nǐ hǎo',
+        items:{1:'你好',2:'苹果',3:'猫',4:'谢谢'}, content:'Nghe các từ vừa học (你好, 苹果, 猫, 谢谢) và chọn tranh đúng'},
+      noi:{grp:[['A. 听后重复 · Nghe và lặp lại',5,8,'tf',0.5,1],['B. 看图说话 · Nhìn tranh, trả lời câu hỏi',9,12,'tf',0.5,5]], hint:'Mỗi câu đạt 0,5 điểm. Phần A: đúng từ nhưng sai thanh thì chưa tính đạt',
+        items:{5:'你好 nǐ hǎo',6:'谢谢 xièxie',7:'四 sì',8:'鱼 yú',9:'Tranh chào nhau: 这是？ → 你好',10:'Tranh con mèo: 这是什么？ → 猫',11:'Tranh quả táo: 这是什么？ → 苹果',12:'Cô đưa đồ cho con → 谢谢'}, content:'Nhắc lại 你好, 谢谢, 四, 鱼; nhìn tranh trả lời 这是什么？, phản xạ nói 谢谢'},
+      doc:{grp:[['Phần 3 · 读汉字，找图片 · Đọc chữ, chọn tranh đúng',13,16,'tf',1,1]], items:{13:'猫',14:'水',15:'狗',16:'苹果'}, content:'Nhận mặt chữ 猫, 水, 狗, 苹果 và chọn tranh đúng'},
+      viet:{grp:[], skip:'Bộ đề này không có phần Viết. Phần Viết sẽ đánh giá ở buổi học đầu tiên.', content:''},
+      dich:{grp:[['A. 中文 → 越南语 · Trung → Việt',17,20,'tf',0.5,1],['B. 越南语 → 中文 · Việt → Trung',21,24,'tf',0.5,5]], hint:'Mỗi câu đạt 0,5 điểm. Đúng từ nhưng sai thanh vẫn tính đạt',
+        items:{17:'猫 → con mèo',18:'狗 → con chó',19:'谢谢 → cảm ơn',20:'苹果 → quả táo',21:'Con chó → 狗',22:'Con mèo → 猫',23:'Quả táo → 苹果',24:'Cảm ơn → 谢谢'}, content:'Hiểu nghĩa và nói lại 猫, 狗, 苹果, 谢谢 theo hai chiều'}
     }},
   old36:{name:'Đề chung 36 câu (bản cũ)', legacy:true, order:['nghe','noi','doc','viet','dich'],
     sk:{nghe:{grp:[['Câu 1–5 · Nghe, chọn 对/不对',1,5,'tf',1,1],['Câu 6–8 · Nghe, chọn tranh',6,8,'tf',1,6],['Câu 9–11 · Hội thoại, chọn đáp án',9,11,'tf',1,9]]},
@@ -787,7 +788,7 @@ $('logo').src = LOGO;
 const band = p => p == null ? ['c0','Chưa đánh giá',-1] : p < 40 ? ['c1','Mới bắt đầu',0] : p < 60 ? ['c2','Đang phát triển',1] : p < 80 ? ['c3','Vững',2] : ['c4','Thành thạo',3];
 const grpScore = (X,[,a,b,t,w]) => { w=w||1; let got=0,max=0; for(let n=a;n<=b;n++){max+=(t==='tf'?1:2)*w;got+=(+((X.ans||{})[n]||0))*w;} return {got,max}; };
 function skillScore(X, sk){
-  if ((X.off||{})[sk.id]) return null;
+  if (sk.skip || (X.off||{})[sk.id]) return null;
   let got=0,max=0; for (const g of sk.grp){ const r=grpScore(X,g); got+=r.got; max+=r.max; }
   return {got,max,p:Math.round(got/max*100)};
 }
@@ -824,6 +825,7 @@ function renderSheet(){
   $('lvl').innerHTML = LV[S.track].map(l=>`<option${l===S.lvl?' selected':''}>${esc(l)}</option>`).join('');
   $('set').innerHTML = Object.entries(SETS).filter(([k,v])=>!v.legacy||S.set===k||!S.set).map(([k,v])=>`<option value="${k}"${(S.set||'old36')===k?' selected':''}>${esc(v.name)}</option>`).join('');
   $('skills').innerHTML = skOf(S).map(sk=>{
+    if (sk.skip) return `<div class="panel sk off" id="sec-${sk.id}" style="--c:${sk.c}"><div class="ph"><span class="ic" style="background:${sk.c}">${ICO[sk.id]}</span><div><h2>${sk.vn} <span style="font-family:'Noto Sans SC';font-weight:500;color:var(--mut);font-size:16px">${sk.zh}</span></h2><small>${esc(sk.skip)}</small></div></div></div>`;
     const r = skillScore(S, sk), nq = sk.grp.reduce((s,[, a,b])=>s+b-a+1,0), mx = sk.grp.reduce((s,g)=>s+grpScore({},g).max,0);
     return `<div class="panel sk${S.off[sk.id]?' off':''}" id="sec-${sk.id}" style="--c:${sk.c}">
       <div class="ph"><span class="ic" style="background:${sk.c}">${ICO[sk.id]}</span><div><h2>${sk.vn} <span style="font-family:'Noto Sans SC';font-weight:500;color:var(--mut);font-size:16px">${sk.zh}</span></h2><small>${nq} câu · ${fmtN(mx)} điểm</small></div><div class="sc" style="color:${sk.c}">${r?`${fmtN(r.got)}<small>/${fmtN(r.max)}</small>`:'<small>Chưa đánh giá</small>'}</div></div>${sk.hint?`<p class="hint" style="margin:-6px 0 12px">${esc(sk.hint)}</p>`:''}
@@ -844,7 +846,7 @@ function renderSheet(){
 function renderProg(){
   const cr = CR[S.track][1].length, cd = CR[S.track][1].filter((_,i)=>S.crit[S.track+i]!=null).length;
   $('progIn').innerHTML = skOf(S).map(sk=>{ let n=0,d=0; for (const [,a,b] of sk.grp) for(let q=a;q<=b;q++){n++; if(S.ans[q]!=null) d++;}
-    const off=S.off[sk.id]; return `<a href="#sec-${sk.id}" style="--c:${sk.c}" class="${off||d===n?'done':''}"><i style="background:${sk.c}">${ICO[sk.id]}</i>${sk.vn} <span>${off?'bỏ qua':`${d}/${n}`}</span></a>`; }).join('')
+    const off=S.off[sk.id]||sk.skip; return `<a href="#sec-${sk.id}" style="--c:${sk.c}" class="${off||d===n?'done':''}"><i style="background:${sk.c}">${ICO[sk.id]}</i>${sk.vn} <span>${off?'bỏ qua':`${d}/${n}`}</span></a>`; }).join('')
     + `<a href="#sec-gv" style="--c:var(--g)" class="${cd===cr?'done':''}"><i style="background:var(--g)">评</i>Giáo viên <span>${cd}/${cr}</span></a>`;
 }
 $('progIn').addEventListener('click', e=>{ const a=e.target.closest('a'); if(!a) return; e.preventDefault(); document.querySelector(a.getAttribute('href'))?.scrollIntoView({behavior:'smooth',block:'start'}); });
@@ -1005,7 +1007,7 @@ function report(X, d){
   <h3><i>01</i>Kết quả tổng hợp</h3>
   <div class="sum avoid">
     <div class="card"><div class="k">Điểm tổng hợp</div><div class="big">${R.total??'—'}<small>/100</small></div><span class="chip ${tb[0]}">${tb[1]}</span></div>
-    <div class="card"><div class="k">Thành phần</div><div class="sm" style="font-size:12px;color:#1f2937;margin-top:6px">Bài test 5 kỹ năng: <b>${R.pts?`${fmtN(R.pts.got)}/${fmtN(R.pts.max)} điểm${R.pts.max!==R.pts.total&&R.pts.total?` (quy đổi ${fmtN(R.pts.scaled)}/${R.pts.total})`:''} = `:''}${R.test??'—'}%</b> × 80%<br>Giáo viên đánh giá: <b>${R.gv??'—'}${R.gv==null?'':'%'}</b> × 20%</div>${R.gv==null&&R.test!=null?'<div class="sm">Chưa có đánh giá GV – tính theo bài test.</div>':''}</div>
+    <div class="card"><div class="k">Thành phần</div><div class="sm" style="font-size:12px;color:#1f2937;margin-top:6px">Bài test${st.legacy?' 5 kỹ năng':''}: <b>${R.pts?`${fmtN(R.pts.got)}/${fmtN(R.pts.max)} điểm${R.pts.max!==R.pts.total&&R.pts.total?` (quy đổi ${fmtN(R.pts.scaled)}/${R.pts.total})`:''} = `:''}${R.test??'—'}%</b> × 80%<br>Giáo viên đánh giá: <b>${R.gv??'—'}${R.gv==null?'':'%'}</b> × 20%</div>${R.gv==null&&R.test!=null?'<div class="sm">Chưa có đánh giá GV – tính theo bài test.</div>':''}</div>
     <div class="card" style="border-color:#9fd6b2;background:#f3faf5"><div class="k">Đề xuất xếp lớp</div><div class="rec">${esc(finalRec)}</div><div class="sm">${over?'':esc(why)}</div></div>
   </div>
   <h3><i>02</i>Kết quả từng kỹ năng</h3>

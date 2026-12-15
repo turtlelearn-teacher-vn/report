@@ -1057,11 +1057,14 @@ $('q').addEventListener('input', renderList);
 $('list').addEventListener('click', e=>{ const b=e.target.closest('[data-k]'); if(!b) return; sel=b.dataset.k; $('mMsg').textContent=''; renderList(); renderDetail(true); if (innerWidth<1100) $('detail').scrollIntoView({behavior:'smooth'}); });
 const WDT = ['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
 const trialWhen = T => { if (!T || !T.date) return T && T.time ? `lúc ${T.time}` : ''; const [y,m,dd] = T.date.split('-').map(Number); const w = WDT[new Date(y,m-1,dd).getDay()]; return `${w}, ngày ${String(dd).padStart(2,'0')}/${String(m).padStart(2,'0')}/${y}${T.time?` lúc ${T.time}`:''}`; };
+const LVMAP = n => n<=3 ? {stage:'Tiếp xúc sớm', out:'Tiền YCT', band:'Level 1 – 3'} : n===4 ? {stage:'Xây dựng nền tảng', out:'YCT 1+', band:'Level 4'} : n<=6 ? {stage:'Mở rộng giao tiếp', out:'YCT 2+', band:'Level 5 – 6'} : n<=8 ? {stage:'Phát triển', out:'YCT 3+', band:'Level 7 – 8'} : {stage:'Nâng cao', out:'YCT 4+', band:'Level 9 – 10'};
+const lvOf = t => { const m = String(t||'').match(/level\s*(\d{1,2})/i); return m && +m[1]>=1 && +m[1]<=10 ? Object.assign({n:+m[1]}, LVMAP(+m[1])) : null; };
 function recCard(X,R,over,T){
   const r = recommend(X,R.total), i = r.info || {};
   if (T && T.on){ const row2 = (k,v) => `<tr><td style="color:#6b7280;padding:3px 8px 3px 0;border:0;white-space:nowrap;font-size:10.5px">${k}</td><td style="padding:3px 0;border:0;font-size:11px;font-weight:600;color:#1f2937">${v}</td></tr>`;
     return `<div class="card" style="border-color:#f3d19e;background:#fffaf1"><div class="k">Đề xuất xếp lớp</div><div class="rec" style="font-size:17px;color:#b45309">Cần đánh giá thêm</div><span class="chip c2" style="margin:4px 0 6px">Học thử</span><table style="margin:2px 0 0;width:auto"><tbody>${row2('Lịch học thử', esc(trialWhen(T)||'Sẽ thông báo'))}${(over||i.lv)?row2('Lớp dự kiến', esc(over||i.lv)):''}</tbody></table></div>`; }
-  if (over) return `<div class="card" style="border-color:#9fd6b2;background:#f3faf5"><div class="k">Đề xuất xếp lớp</div><div class="rec">${esc(over)}</div><div class="sm" style="margin-top:6px">Theo đánh giá của quản lý chuyên môn.</div></div>`;
+  if (over){ const L = lvOf(over); const rw = (k,v) => `<tr><td style="color:#6b7280;padding:3px 8px 3px 0;border:0;white-space:nowrap;font-size:10.5px">${k}</td><td style="padding:3px 0;border:0;font-size:11px;font-weight:600;color:#1f2937">${v}</td></tr>`;
+    return `<div class="card" style="border-color:#9fd6b2;background:#f3faf5"><div class="k">Đề xuất xếp lớp</div><div class="rec" style="font-size:${over.length>14?17:20}px;color:#00733a">${esc(over)}</div>${L?`<table style="margin:6px 0 0;width:auto"><tbody>${rw('Giai đoạn',L.stage)}${rw('Đầu vào','Chưa học tiếng Trung')}${rw('Mục tiêu',L.out)}</tbody></table>`:''}</div>`; }
   if (!i.prog) return `<div class="card" style="border-color:#9fd6b2;background:#f3faf5"><div class="k">Đề xuất xếp lớp</div><div class="rec">${esc(r[0])}</div><div class="sm">${esc(r[1])}</div></div>`;
   const row = (k,v) => `<tr><td style="color:#6b7280;padding:3px 8px 3px 0;border:0;white-space:nowrap;font-size:10.5px">${k}</td><td style="padding:3px 0;border:0;font-size:11px;font-weight:600;color:#1f2937">${v}</td></tr>`;
   return `<div class="card" style="border-color:#9fd6b2;background:#f3faf5"><div class="k">Đề xuất xếp lớp</div>
@@ -1089,8 +1092,8 @@ function homeTips(X,R,SKX){
 }
 const CRD = {YCT:['Con chú ý khi cô hướng dẫn, nghe hết yêu cầu trước khi làm.','Con phối hợp với cô, làm đúng các bước cô đưa ra.','Con chủ động nói, nhắc lại và trả lời bằng tiếng Trung.','Con tỏ ra thích thú, tích cực với các hoạt động.','Con duy trì sự tập trung từ đầu đến cuối buổi đánh giá.'],
   HSK:['Phát âm rõ, đúng thanh điệu.','Nói trôi chảy, ít ngập ngừng.','Vốn từ phù hợp với chủ đề.','Đặt câu đúng ngữ pháp.','Phản xạ nhanh khi giao tiếp.']};
-function guidePage(X,R,SKX,cl){
-  const st = setOf(X), lv = (recommend(X,R.total).info||{}).lv || '';
+function guidePage(X,R,SKX,cl,over){
+  const st = setOf(X), lvO = lvOf(over), lv = lvO ? (lvO.n<=3?'Level 1':lvO.band) : ((recommend(X,R.total).info||{}).lv || '');
   const th = 'font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:#6b7280;font-weight:500;text-align:left;padding:5px 8px;border-bottom:1px solid #e5e7eb';
   const td = 'padding:6px 8px;border-bottom:1px solid #f1f2f4;font-size:11px;vertical-align:top';
   const hd = t => `<div style="font-size:12.5px;font-weight:700;color:#00733a;margin:0 0 6px">${t}</div>`;
@@ -1099,7 +1102,7 @@ function guidePage(X,R,SKX,cl){
     return `<tr><td style="${td}">${stars(k===0?100:k===1?70:30)}</td><td style="${td}"><span class="chip ${c}">${l}</span></td><td style="${td};white-space:nowrap">${r}</td><td style="${td}">${m}</td></tr>`; }).join('');
   const parts = SKX.filter(k=>!k.skip).map(k=>{ const q=k.grp.reduce((a,g)=>a+g[2]-g[1]+1,0), w=k.grp[0][4]||1; return `<tr><td style="${td};white-space:nowrap"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${k.c};margin-right:6px"></span><b>${k.vn}</b></td><td style="${td}">${(k.labels||[]).join('; ')}</td><td style="${td};text-align:right">${q}</td><td style="${td};text-align:right">${w}</td><td style="${td};text-align:right;font-weight:700">${q*w}</td></tr>`; }).join('');
   const road = [['Tiếp xúc sớm','Level 1 – 3','3 – 5 tuổi','Tiền YCT'],['Xây dựng nền tảng','Level 4','6 tuổi trở lên','YCT 1+'],['Mở rộng giao tiếp','Level 5 – 6','','YCT 2+'],['Phát triển','Level 7 – 8','','YCT 3+'],['Nâng cao','Level 9 – 10','','YCT 4+']];
-  const hit = r => (lv==='Level 4' && r[1]==='Level 4') || (lv==='Level 1' && r[1]==='Level 1 – 3');
+  const hit = r => (lv==='Level 4' && r[1]==='Level 4') || (lv==='Level 1' && r[1]==='Level 1 – 3') || r[1]===lv;
   const roadRows = road.map(r=>`<tr style="${hit(r)?'background:#eef7f0':''}"><td style="${td};${hit(r)?'font-weight:700;color:#00733a':''}">${r[0]}${hit(r)?' <span style="font-weight:500;font-size:10px">← con bắt đầu tại đây</span>':''}</td><td style="${td};white-space:nowrap">${r[1]}</td><td style="${td};white-space:nowrap;color:#6b7280">${r[2]}</td><td style="${td};white-space:nowrap">${r[3]}</td></tr>`).join('');
   return `<div class="newpage"><div style="border-bottom:2px solid #009346;padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-end"><div><div style="font-size:18px;font-weight:700;color:#00733a">Hướng dẫn đọc báo cáo</div><div style="font-size:10px;letter-spacing:1.5px;color:#6b7280;margin-top:2px">HOW TO READ THIS REPORT</div></div><img src="${LOGO}" alt="" style="height:34px"></div></div>
   <div class="avoid" style="margin-bottom:16px">${hd('1. Mức độ tiếp thu')}<table style="width:100%;border-collapse:collapse"><thead><tr><th style="${th}">Số sao</th><th style="${th}">Mức</th><th style="${th}">Tỉ lệ đạt</th><th style="${th}">Ý nghĩa</th></tr></thead><tbody>${bands}</tbody></table>
@@ -1152,12 +1155,12 @@ function autoParts(X,R,over,T){
   const r = recommend(X,R.total), i = r.info||{};
   const tips = st.tips || {};
   const focus = [...new Set(weakG.map(w=>w.sk.id))].slice(0,2).map(id=>tips[id]).filter(Boolean);
-  let h = over ? `Căn cứ kết quả đánh giá đầu vào, Ban chuyên môn đề xuất con bắt đầu chương trình học tại ${over}.` : i.prog ? `Căn cứ kết quả đánh giá đầu vào, Ban chuyên môn đề xuất con bắt đầu chương trình học tại ${i.lv} (giai đoạn ${i.stage}), với mục tiêu đầu ra tương đương ${i.out}. ${i.why||''}` : sentence(r[0]);
-  if (T && T.on){ const w = trialWhen(T); h = `Căn cứ kết quả đánh giá đầu vào, Ban chuyên môn đề xuất con tham gia một buổi học thử${w?` vào ${w}`:''} để giáo viên đánh giá thêm trước khi xếp lớp chính thức.${(over||i.lv)?` Lớp dự kiến: ${over||i.lv}${!over&&i.stage?` (giai đoạn ${i.stage})`:''}.`:''} Sau buổi học thử, Turtle Learn sẽ thông báo kết quả xếp lớp tới phụ huynh.`; P.push(['Định hướng học tập', h]); return {res: P[0][1], att: P.length>2 ? P[1][1] : '', note, board: h}; }
+  let h = over ? (L0 => `Căn cứ kết quả đánh giá đầu vào, Ban chuyên môn đề xuất con bắt đầu chương trình học tại ${over}${L0?` (giai đoạn ${L0.stage}), với mục tiêu đầu ra tương đương ${L0.out}`:''}.`)(lvOf(over)) : i.prog ? `Căn cứ kết quả đánh giá đầu vào, Ban chuyên môn đề xuất con bắt đầu chương trình học tại ${i.lv} (giai đoạn ${i.stage}), với mục tiêu đầu ra tương đương ${i.out}.\n${i.why||''}` : sentence(r[0]);
+  if (T && T.on){ const w = trialWhen(T); h = `Căn cứ kết quả đánh giá đầu vào, Ban chuyên môn đề xuất con tham gia một buổi học thử${w?` vào ${w}`:''} để giáo viên đánh giá thêm trước khi xếp lớp chính thức.${(over||i.lv)?` Lớp dự kiến: ${over||i.lv}${!over&&i.stage?` (giai đoạn ${i.stage})`:''}.`:''}\nSau buổi học thử, Turtle Learn sẽ thông báo kết quả xếp lớp tới phụ huynh.`; P.push(['Định hướng học tập', h]); return {res: P[0][1], att: P.length>2 ? P[1][1] : '', note, board: h}; }
   if (focus.length) h += ` ${/Trong những buổi đầu/.test(h)?'Bên cạnh đó':'Trong giai đoạn đầu'}, lớp học sẽ chú trọng ${focus.join('; đồng thời ')}.`;
-  if (i.course && !over) h += ' '+i.course;
+  if (i.course && !over) h += '\n'+i.course;
   if (i.classNote && !over) h += ' '+i.classNote;
-  if (i.hsk && !over) h += ' '+i.hsk;
+  if (i.hsk && !over) h += '\n'+i.hsk;
   P.push(['Định hướng học tập', h.trim()]);
   return {res: P[0][1], att: P.length>2 ? P[1][1] : '', note, board: P[P.length-1][1]};
 }
@@ -1166,11 +1169,12 @@ function autoComment(X,R,over,E,T){
   const g = k => E[k]!=null ? sentence(E[k]) : A[k];
   const res = g('res'), att = g('att'), note = g('note'), board = g('board');
   const P = [['Kết quả bài test', res]]; if (att) P.push(['Thái độ học tập', att]); P.push(['Định hướng học tập', board]);
-  const row = ([t,b]) => `<div style="margin-bottom:6px"><b style="color:#1f2937">${t}.</b> ${esc(b)}</div>`;
+  const paras = t => String(t||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  const row = ([t,b]) => paras(b).map((x,k)=>`<p style="margin:0 0 6px">${k===0?`<b style="color:#1f2937">${t}.</b> `:''}${esc(x)}</p>`).join('');
   const head = (t,sub,c) => `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid ${c}"><b style="font-size:12.5px;color:#00733a">${t}</b><span style="font-size:10.5px;color:#6b7280">${sub}</span></div>`;
   return `<h3><i>04</i>Nhận xét & đề xuất</h3>
-  <div class="card avoid" style="font-size:11.5px;line-height:1.6;color:#1f2937;margin-bottom:10px">${head('Nhận xét của giáo viên', X.teacher?'Cô '+esc(X.teacher):'', '#e5e7eb')}${P.slice(0,-1).map(row).join('')}${note?`<div style="margin-top:2px"><b style="color:#1f2937">Ghi chú thêm.</b> <i>${esc(note)}</i></div>`:''}</div>
-  <div class="card avoid" style="font-size:11.5px;line-height:1.6;color:#1f2937;border-color:#9fd6b2;background:#f3faf5">${head('Đề xuất của Ban chuyên môn','Turtle Learn','#cfe9d8')}<div>${esc(P[P.length-1][1])}</div></div>`;
+  <div class="card avoid" style="font-size:11.5px;line-height:1.6;color:#1f2937;margin-bottom:10px">${head('Nhận xét của giáo viên', X.teacher?'Cô '+esc(X.teacher):'', '#e5e7eb')}${P.slice(0,-1).map(row).join('')}${note?paras(note).map((x,k)=>`<p style="margin:0 0 4px">${k===0?'<b style="color:#1f2937">Ghi chú thêm.</b> ':''}<i>${esc(x)}</i></p>`).join(''):''}</div>
+  <div class="card avoid" style="font-size:11.5px;line-height:1.6;color:#1f2937;border-color:#9fd6b2;background:#f3faf5">${head('Đề xuất của Ban chuyên môn','Turtle Learn','#cfe9d8')}${paras(P[P.length-1][1]).map(x=>`<p style="margin:0 0 7px">${esc(x)}</p>`).join('')}</div>`;
 }
 function sepCards(X,R,tb,tr,cl){
   const n = cl.length, v = cl.map((_,i)=>(X.crit||{})[tr+i]).filter(x=>x!=null), good = v.filter(x=>x>=100).length;
@@ -1218,7 +1222,7 @@ function report(X, d){
   <div class="card note avoid">${esc(X.note)||'<span class="empty">—</span>'}</div>`}
   <div class="avoid"><p style="font-size:10px;color:#6b7280;font-style:italic;margin:10px 0 0;text-align:center">Bài đánh giá dành cho học sinh chưa học tiếng Trung, nhằm xác định khả năng tiếp thu và mức độ sẵn sàng để xếp lớp phù hợp.</p>
   <div class="sig" style="margin-top:12px"><div><b>Quản lý chuyên môn</b><div style="font-size:9.5px;color:#9ca3af;font-style:italic;margin-top:2px">(Ký và ghi rõ họ tên)</div><div class="sp"></div>${esc(d.manager||'Phạm Minh Khánh Ly')}</div><div><b>Giáo viên</b><div style="font-size:9.5px;color:#9ca3af;font-style:italic;margin-top:2px">(Ký và ghi rõ họ tên)</div><div class="sp"></div>${esc(X.teacher)}</div></div></div>
-  ${st.separate ? guidePage(X,R,SKX,cl) : ''}
+  ${st.separate ? guidePage(X,R,SKX,cl,over) : ''}
   <div class="foot"><span>Turtle Learn Vietnam · Making Learning Chinese Come Alive</span><span>Báo cáo đánh giá đầu vào</span></div>`;
 }
 function renderDetail(fresh){

@@ -725,11 +725,14 @@ label.f input:focus,label.f select:focus,textarea:focus,.search:focus{border-col
             <label class="f">Tuổi / năm sinh<input id="eAge" autocomplete="off"></label>
             <label class="f">Ngày kiểm tra<input id="eDate" type="date"></label>
             <label class="f">Hình thức<input id="eMode" autocomplete="off"></label>
+            <label class="f">Bài đánh giá<input id="eTest" autocomplete="off"></label>
             <label class="f wide">Ghi nhận thực tế trong buổi test (giáo viên)<textarea id="eRes" rows="3"></textarea></label>
             <label class="f wide">Định hướng hỗ trợ trên lớp (giáo viên)<textarea id="eAtt" rows="3"></textarea></label>
             <label class="f wide">Ghi chú thêm của giáo viên<textarea id="eNote" rows="2"></textarea></label>
             <label class="f wide">Đề xuất của Ban chuyên môn<textarea id="eBoard" rows="6"></textarea></label>
             <label class="f wide">Năng lực đầu ra dự kiến (Quản lý chuyên môn sửa · mỗi dòng 1 ý · để trống = nội dung mặc định)<textarea id="eOuts" rows="4" placeholder="Chào hỏi, giới thiệu bản thân, gia đình, sở thích&#10;Nghe hiểu các chủ đề quen thuộc&#10;…"></textarea></label>
+            <label class="f wide">Lộ trình học tập dự kiến (mỗi dòng 1 giai đoạn: Tên | Level | Mục tiêu)<textarea id="eRoad" rows="5"></textarea></label>
+            <label class="f wide">Ghi chú dưới lộ trình<textarea id="eRoadNote" rows="2"></textarea></label>
           </div>
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn" id="edReset" type="button">Khôi phục nội dung tự động</button><span class="hint" style="margin:0">Sửa trực tiếp trong các ô, báo cáo bên dưới cập nhật ngay và tự lưu.</span></div>
         </details>
@@ -887,6 +890,9 @@ Object.assign(SETS.bo1, {apt:true, title:SETS.apt1.title, testLabel:'Beginner 01
     ['noi',[['noi',0,'Nghe – nhắc lại'],['noi',1,'Nhìn tranh – trả lời'],['dich',1,'Việt → Trung']]],
     ['doc',[['doc',0,'Đọc chữ – chọn tranh']]],
     ['viet',[['viet',0,'Viết']]]]});
+const ROAD_DEF = 'Tiếp xúc sớm | Level 1–3 | Tiền YCT\nXây dựng nền tảng | Level 4 | YCT 1+\nMở rộng giao tiếp | Level 5–6 | YCT 2+\nPhát triển | Level 7–8 | YCT 3+\nNâng cao | Level 9–10 | YCT 4+';
+const ROADNOTE_DEF = 'Mỗi Level 80 buổi (khoảng 1 năm học). Lộ trình mang tính tham khảo, điều chỉnh theo nhu cầu và kết quả đầu ra mỗi Level. YCT 1+ là năng lực hướng tới, tương đương YCT 1 trở lên; chứng chỉ chỉ có khi dự thi YCT chính thức.';
+const testDef = X => { const st = setOf(X); return st.testLabel || `${st.test||''} · Form ${st.code||''}`; };
 function viewOf(X){ const st=setOf(X); if (!st.view) return null; const SKX=skOf(X), by=id=>SKX.find(k=>k.id===id), yg=(ageOf(X)??99)<=5;
   return st.view.map(([id,parts])=>({sk:by(id), rows:parts.map(([pid,j,l,ly])=>{ const k=by(pid); return {k, j, g:k&&k.grp[j], name:(yg&&ly)||l, on:!!(k && !k.skip && !(X.off||{})[pid] && k.grp[j])}; }).filter(r=>r.k && r.k.grp[r.j])})); }
 const DEFSET = 'apt3'; SETS.apt1.code = 'A01'; SETS.apt2.code = 'B02';
@@ -1403,9 +1409,9 @@ function reportV2(X, d){
     return `<div style="position:relative;width:108px;height:108px;flex:0 0 108px"><svg width="108" height="108" viewBox="0 0 120 120" style="display:block;transform:rotate(-90deg)"><circle cx="60" cy="60" r="${R0}" fill="none" stroke="#dcefe3" stroke-width="10"/><circle cx="60" cy="60" r="${R0}" fill="none" stroke="#009346" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(Cc*pv/100).toFixed(1)} ${Cc.toFixed(1)}"/></svg><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><div style="font-size:32px;font-weight:800;line-height:1;color:${G}">${score!=null?fmtN(score):'—'}</div><div style="font-size:10.5px;color:${MUT}">/ 100</div></div></div>`; })();
   const clsN = T.cn ? String(T.cn).replace(new RegExp('^\\s*'+String(lv).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*[–-]\\s*'),'') : '';
   const BD = '#cfe6d7';
-  const cell = (k,en,v2,last) => `<div style="padding:6px 16px;${last?'':`border-right:1px solid ${BD};`}"><div style="font-size:10.5px;letter-spacing:.5px;color:${MUT}"><span style="text-transform:uppercase;font-weight:700">${k}</span> <span style="color:#9ca3af;font-style:italic">· ${en}</span></div><div style="font-size:14.5px;font-weight:800;color:${INK};margin-top:2px">${v2}</div></div>`;
+  const cell = (k,en,v2,last) => `<div style="padding:6px 16px;${last?'':`border-right:1px solid ${BD};`}"><div style="font-size:10.5px;letter-spacing:.5px;color:${MUT};white-space:nowrap"><span style="text-transform:uppercase;font-weight:700">${k}</span> <span style="color:#9ca3af;font-style:italic">· ${en}</span></div><div style="font-size:${String(v2).length>24?12.5:14.5}px;font-weight:800;color:${INK};margin-top:2px;line-height:1.3">${v2}</div></div>`;
   const info = `<div style="font-family:'Nunito','Be Vietnam Pro',sans-serif;margin-top:12px;border:1px solid ${BD};border-radius:12px;overflow:hidden"><div style="display:flex;align-items:center;justify-content:space-between;background:#009346;padding:8px 20px"><div style="font-size:11px;letter-spacing:.8px;color:#d9f2e3"><span style="text-transform:uppercase;font-weight:700">Thông tin học viên</span><span style="font-style:italic;opacity:.85"> · Student information</span></div><div style="font-size:24px;font-weight:900;color:#fff;line-height:1.2">${esc(X.name)||'—'}</div></div>
-    <div style="display:grid;grid-template-columns:0.8fr 1.25fr 1fr;padding:2px 4px">${cell('Tuổi','Age', esc(X.age)?`${esc(X.age)} tuổi`:'—')}${cell('Trình độ hiện tại','Current level','Chưa tiếp xúc')}${cell('Bài đánh giá','Test form',(st.testLabel?esc(st.testLabel):`${esc(st.test)} · Form ${esc(st.code)}`),1)}</div>
+    <div style="display:grid;grid-template-columns:0.8fr 1.25fr 1fr;padding:2px 4px">${cell('Tuổi','Age', esc(X.age)?`${esc(X.age)} tuổi`:'—')}${cell('Trình độ hiện tại','Current level','Chưa tiếp xúc')}${cell('Bài đánh giá','Test form',esc((E.test!=null && String(E.test).trim()) ? E.test : testDef(X)),1)}</div>
     <div style="display:grid;grid-template-columns:0.8fr 1.25fr 1fr;padding:2px 4px;border-top:1px solid ${BD}">${cell('Ngày đánh giá','Test date',esc(vnDate(X.date))||'—')}${cell('Hình thức','Mode',modeVN(X))}${cell('Giáo viên','Assessor',esc(X.teacher)||'—',1)}</div></div>`;
   const col = (k,big,sub,c) => `<div style="flex:1;min-width:0;padding:0 20px;border-left:1px solid #cfe9d8">${lab(k)}<div style="font-size:21px;font-weight:800;color:${c};margin:3px 0 2px;line-height:1.2">${big}</div><div style="font-size:12px;color:#4b5563;line-height:1.5">${sub}</div></div>`;
   const hero = `<div style="margin-top:10px;background:#f4faf6;border-radius:12px;padding:8px 8px 8px 20px;display:flex;align-items:center">
@@ -1433,7 +1439,7 @@ function reportV2(X, d){
     ${R.pts?`<div style="display:flex;justify-content:space-between;padding-top:8px;font-size:13.5px;font-weight:800"><span>Tổng điểm = Chỉ số tiếp thu</span><span style="color:${G}">${fmtN(R.pts.scaled)}/100</span></div>`:''}</div>`;
   /* 03 hồ sơ năng lực tiếp thu */
   const C = compScores(X), SH = ['Ngữ âm','Ghi nhớ','Âm – hình – chữ','Vận dụng'];
-  const radar = (()=>{ const W=270, Hh=184, cx=135, cy=92, rr=42, ang=[-90,0,90,180].map(a=>a*Math.PI/180), pt=(k,f)=>[cx+rr*f*Math.cos(ang[k]), cy+rr*f*Math.sin(ang[k])];
+  const radar = (()=>{ const W=270, Hh=166, cx=135, cy=83, rr=42, ang=[-90,0,90,180].map(a=>a*Math.PI/180), pt=(k,f)=>[cx+rr*f*Math.cos(ang[k]), cy+rr*f*Math.sin(ang[k])];
     const rg = f => `<polygon points="${[0,1,2,3].map(k=>pt(k,f).join(',')).join(' ')}" fill="none" stroke="${f===1?'#c9d6cf':'#e5ebe7'}" stroke-width="1" ${f===.5||f===.8?'stroke-dasharray="3 3"':''}/>`;
     const ax = [0,1,2,3].map(k=>{ const [x,y]=pt(k,1); return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#e5ebe7"/>`; }).join('');
     const P = C.map((c,k)=>pt(k, Math.max(.04,(c.p||0)/100)));
@@ -1469,13 +1475,14 @@ function reportV2(X, d){
      <div style="display:grid;grid-template-columns:132px 1fr;gap:10px;padding:5px 0"><div style="font-size:12px;font-weight:800;color:${G}">Đánh giá lại</div><div style="font-size:12.5px;line-height:1.55;color:${INK}">Sau 2–3 tuần học đầu tiên; giáo viên xác nhận sự phù hợp của lớp với phụ huynh.</div></div>`;
   const board = `<div class="avoid" style="background:#f4faf6;border-radius:12px;padding:10px 18px;margin-bottom:4px"><div style="font-size:12.5px;font-weight:800;color:${INK};padding:4px 0 6px">Đề xuất của Ban chuyên môn</div>${boardBody}</div>`;
   /* 06 lộ trình: bậc thang */
-  const road = [['Tiếp xúc sớm',1,3,'Tiền YCT'],['Xây dựng nền tảng',4,4,'YCT 1+'],['Mở rộng giao tiếp',5,6,'YCT 2+'],['Phát triển',7,8,'YCT 3+'],['Nâng cao',9,10,'YCT 4+']].map(([nm,lo2,hi2,o])=>{
+  const roadSrc = (E.road!=null && String(E.road).trim()) ? String(E.road) : ROAD_DEF;
+  const road = roadSrc.split(/\n+/).map(l=>l.split('|').map(x=>x.trim())).map(([nm,lv2,o])=>{ const m=String(lv2||'').match(/(\d+)\s*(?:[–-]\s*(\d+))?/); return m&&nm ? [nm,+m[1],+(m[2]||m[1]),o||''] : null; }).filter(Boolean).slice(0,6).map(([nm,lo2,hi2,o])=>{
     const Lv = lo2===hi2?`Level ${lo2}`:`Level ${lo2}–${hi2}`; if (hi2<n0) return {nm,Lv,o,yr:'',ag:'',past:true};
     const y1=Math.max(lo2,n0)-n0+1, y2=hi2-n0+1; return {nm,Lv,o,yr:y1===y2?`Năm ${y1}`:`Năm ${y1}–${y2}`, ag:a0!=null?(y1===y2?`${a0+y1-1} tuổi`:`${a0+y1-1}–${a0+y2-1} tuổi`):'', me:lo2<=n0&&n0<=hi2}; });
   const stairs = `<div class="avoid" style="padding-top:20px"><div style="display:flex;gap:12px;align-items:flex-end;height:110px">${road.map((r,k)=>{ const h=60+k*12, bg=r.past?'#f3f4f6':r.me?'#009346':'#e8f4ec', tc=r.me?'#fff':r.past?'#9ca3af':G, t2=r.me?'#e7f6ec':r.past?'#9ca3af':'#374151';
       return `<div style="flex:1;position:relative;height:${h}px;background:${bg};border-radius:8px;text-align:center;padding-top:9px">${r.me?`<div style="position:absolute;left:50%;top:-24px;transform:translateX(-50%);font-size:11px;font-weight:800;color:#c2741a;white-space:nowrap">Con bắt đầu ▾</div>`:''}<div style="font-size:12px;font-weight:800;color:${tc}">${r.nm}</div><div style="font-size:11.5px;color:${t2}">${r.Lv}</div><div style="font-size:11.5px;font-weight:700;color:${t2}">${r.o}</div></div>`; }).join('')}</div>
     <div style="display:flex;gap:12px;margin-top:5px">${road.map(r=>`<div style="flex:1;text-align:center"><div style="font-size:12px;font-weight:800;color:${r.me?G:'#374151'}">${r.past?'—':r.yr}</div><div style="font-size:11px;color:${MUT}">${r.ag}</div></div>`).join('')}</div>
-    <div style="font-size:11px;color:${MUT};margin-top:6px;line-height:1.5">Mỗi Level 80 buổi (khoảng 1 năm học). Lộ trình mang tính tham khảo, điều chỉnh theo nhu cầu và kết quả đầu ra mỗi Level. YCT 1+ là năng lực hướng tới, tương đương YCT 1 trở lên; chứng chỉ chỉ có khi dự thi YCT chính thức.</div></div>`;
+    <div style="font-size:11px;color:${MUT};margin-top:6px;line-height:1.5">${esc((E.roadNote!=null && String(E.roadNote).trim()) ? E.roadNote : ROADNOTE_DEF)}</div></div>`;
   const OUTS = n0>=4 ? ['Chào hỏi, giới thiệu bản thân, gia đình, sở thích','Nghe hiểu các chủ đề quen thuộc','Nhận biết từ và chữ Hán ở mức YCT 1','Đủ nền tảng để đăng ký thi YCT 1 nếu gia đình mong muốn'] : ['Quen âm điệu tiếng Trung qua bài hát, trò chơi','Nghe hiểu từ và câu lệnh quen thuộc','Mạnh dạn nói từ, câu ngắn về bản thân'];
   const dot = t => `<div style="display:flex;gap:8px;margin:2px 0"><span style="color:#009346;font-weight:800">✓</span><span>${t}</span></div>`;
   const gbox = (t,body) => `<div style="border:1px solid ${BD};border-radius:12px;overflow:hidden"><div style="background:#eef7f1;padding:8px 16px;font-size:12.5px;font-weight:800;color:${G}">${t}</div><div style="padding:8px 16px 10px">${body}</div></div>`;
@@ -1575,7 +1582,7 @@ function renderDetail(fresh){
   const R = calc(X), [rec,why] = recommend(X,R.total);
   $('recAuto').textContent = `Tự động: ${rec}${why?' — '+why:''}`; renderCls();
   const st = setOf(X); $('edBox').hidden = isSale; document.querySelector('#det .edit').style.display = isSale ? 'none' : ''; $('recAuto').style.display = isSale ? 'none' : '';
-  for (const id of ['eRes','eAtt','eNote','eBoard','eOuts']) $(id).closest('label').hidden = st.separate ? id==='eNote' : id!=='eNote';
+  for (const id of ['eRes','eAtt','eNote','eBoard','eOuts','eRoad','eRoadNote','eTest']) $(id).closest('label').hidden = st.separate ? id==='eNote' : id!=='eNote';
   if (fresh){ const E = d.edit || {}, A = edAuto(X); lastAuto = A;
     for (const [id,k] of ED) if (document.activeElement!==$(id)) $(id).value = E[k]!=null ? E[k] : (A[k]||''); }
   setPaper(report(X, {recOver:$('recOver').value, manager:$('manager').value, edit: edRead(), T: trialUI(), code: repCode(sel, X), ...sigsOf(d)}));
@@ -1632,9 +1639,10 @@ async function setSig(kind, file){ const d=all.get(sel); if(!d||isSale) return; 
   $('sigMsg').textContent = url ? 'Đã lưu chữ ký.' : 'Đã bỏ chữ ký.'; renderDetail(false);
 }catch(e){ $('sigMsg').textContent = 'Chưa lưu được chữ ký.'; } }
 const trialUI = () => { const d = all.get(sel)||{}; return {on: $('trialSel').value==='1', date: $('trialDate').value, time: $('trialTime').value.trim(), cn: d.cls ? (d.clsName||'') : '', wait: !d.cls && !!d.clsWait}; };
-const ED = [['eName','name'],['eAge','age'],['eDate','date'],['eMode','mode'],['eRes','obs'],['eAtt','sup'],['eNote','note'],['eBoard','board'],['eOuts','outs']];
+const ED = [['eName','name'],['eAge','age'],['eDate','date'],['eMode','mode'],['eRes','obs'],['eAtt','sup'],['eNote','note'],['eBoard','board'],['eOuts','outs'],['eTest','test'],['eRoad','road'],['eRoadNote','roadNote']];
 function edAuto(X){ const d = all.get(sel)||{}; const R = calc(X), over = ($('recOver').value||'').trim();
-  const A = setOf(X).separate ? autoParts(X,R,over,trialUI()) : {note: X.note||''}; return Object.assign({name:X.name||'', age:X.age||'', date:X.date||'', mode:X.mode||''}, A); }
+  const A = setOf(X).separate ? autoParts(X,R,over,trialUI()) : {note: X.note||''};
+  if (setOf(X).view) Object.assign(A, {test: testDef(X), road: ROAD_DEF, roadNote: ROADNOTE_DEF}); return Object.assign({name:X.name||'', age:X.age||'', date:X.date||'', mode:X.mode||''}, A); }
 function edRead(){ const d = all.get(sel); if (!d) return {}; const X = d.sheet||{};
   const Xi = Object.assign({}, X); for (const k of ['name','age','date','mode']){ const v=$(ED.find(e=>e[1]===k)[0]).value; if (v!=='' && v!==(X[k]||'')) Xi[k]=v; }
   const A = edAuto(Xi), E = {};

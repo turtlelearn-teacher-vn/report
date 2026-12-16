@@ -731,7 +731,7 @@ label.f input:focus,label.f select:focus,textarea:focus,.search:focus{border-col
             <label class="f wide">Ghi chú thêm của giáo viên<textarea id="eNote" rows="2"></textarea></label>
             <label class="f wide">Đề xuất của Ban chuyên môn<textarea id="eBoard" rows="6"></textarea></label>
             <label class="f wide">Năng lực đầu ra dự kiến (Quản lý chuyên môn sửa · mỗi dòng 1 ý · để trống = nội dung mặc định)<textarea id="eOuts" rows="4" placeholder="Chào hỏi, giới thiệu bản thân, gia đình, sở thích&#10;Nghe hiểu các chủ đề quen thuộc&#10;…"></textarea></label>
-            <label class="f wide">Lộ trình học tập dự kiến (mỗi dòng 1 giai đoạn: Tên | Level | Mục tiêu)<textarea id="eRoad" rows="5"></textarea></label>
+            <label class="f wide">Lộ trình học tập dự kiến (mỗi dòng 1 giai đoạn: Tên | Level | Mục tiêu | Tuổi)<textarea id="eRoad" rows="5"></textarea></label>
             <label class="f wide">Ghi chú dưới lộ trình<textarea id="eRoadNote" rows="2"></textarea></label>
           </div>
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn" id="edReset" type="button">Khôi phục nội dung tự động</button><span class="hint" style="margin:0">Sửa trực tiếp trong các ô, báo cáo bên dưới cập nhật ngay và tự lưu.</span></div>
@@ -893,6 +893,11 @@ Object.assign(SETS.bo1, {apt:true, title:SETS.apt1.title, testLabel:'Beginner 01
 const ROAD_DEF = 'Tiếp xúc sớm | Level 1–3 | Tiền YCT\nXây dựng nền tảng | Level 4 | YCT 1+\nMở rộng giao tiếp | Level 5–6 | YCT 2+\nPhát triển | Level 7–8 | YCT 3+\nNâng cao | Level 9–10 | YCT 4+';
 const ROADNOTE_DEF = 'Mỗi Level 80 buổi (khoảng 1 năm học). Lộ trình mang tính tham khảo, điều chỉnh theo nhu cầu và kết quả đầu ra mỗi Level. YCT 1+ là năng lực hướng tới, tương đương YCT 1 trở lên; chứng chỉ chỉ có khi dự thi YCT chính thức.';
 const testDef = X => { const st = setOf(X); return st.testLabel || `${st.test||''} · Form ${st.code||''}`; };
+function roadDefFor(X, over){ const R = calc(X), r0 = recommend(X,R.total), i = r0.info||{}, L0 = over ? lvOf(over) : null, lv = over || i.lv || r0[0];
+  const n0 = /Level 1$/.test(lv) || (L0 && L0.n<=3) ? 1 : (+(String(lv).match(/\d+/)||[4])[0]), a0 = ageOf(X);
+  return ROAD_DEF.split('\n').map(l=>{ const p = l.split('|').map(x=>x.trim()), m = String(p[1]||'').match(/(\d+)\s*(?:[–-]\s*(\d+))?/); if (!m || a0==null) return l;
+    const lo = +m[1], hi = +(m[2]||m[1]); if (hi<n0) return l + ' | —';
+    const y1 = Math.max(lo,n0)-n0+1, y2 = hi-n0+1; return l + ' | ' + (y1===y2 ? `${a0+y1-1}` : `${a0+y1-1}–${a0+y2-1}`) + ' tuổi'; }).join('\n'); }
 function viewOf(X){ const st=setOf(X); if (!st.view) return null; const SKX=skOf(X), by=id=>SKX.find(k=>k.id===id), yg=(ageOf(X)??99)<=5;
   return st.view.map(([id,parts])=>({sk:by(id), rows:parts.map(([pid,j,l,ly])=>{ const k=by(pid); return {k, j, g:k&&k.grp[j], name:(yg&&ly)||l, on:!!(k && !k.skip && !(X.off||{})[pid] && k.grp[j])}; }).filter(r=>r.k && r.k.grp[r.j])})); }
 const DEFSET = 'apt3'; SETS.apt1.code = 'A01'; SETS.apt2.code = 'B02';
@@ -1476,9 +1481,9 @@ function reportV2(X, d){
   const board = `<div class="avoid" style="background:#f4faf6;border-radius:12px;padding:10px 18px;margin-bottom:4px"><div style="font-size:12.5px;font-weight:800;color:${INK};padding:4px 0 6px">Đề xuất của Ban chuyên môn</div>${boardBody}</div>`;
   /* 06 lộ trình: bậc thang */
   const roadSrc = (E.road!=null && String(E.road).trim()) ? String(E.road) : ROAD_DEF;
-  const road = roadSrc.split(/\n+/).map(l=>l.split('|').map(x=>x.trim())).map(([nm,lv2,o])=>{ const m=String(lv2||'').match(/(\d+)\s*(?:[–-]\s*(\d+))?/); return m&&nm ? [nm,+m[1],+(m[2]||m[1]),o||''] : null; }).filter(Boolean).slice(0,6).map(([nm,lo2,hi2,o])=>{
+  const road = roadSrc.split(/\n+/).map(l=>l.split('|').map(x=>x.trim())).map(([nm,lv2,o,ag2])=>{ const m=String(lv2||'').match(/(\d+)\s*(?:[–-]\s*(\d+))?/); return m&&nm ? [nm,+m[1],+(m[2]||m[1]),o||'',ag2] : null; }).filter(Boolean).slice(0,6).map(([nm,lo2,hi2,o,ag2])=>{ const agX = ag2==null ? null : /^[-–—]?$/.test(ag2) ? '' : /tuổi/.test(ag2) ? ag2 : `${ag2} tuổi`;
     const Lv = lo2===hi2?`Level ${lo2}`:`Level ${lo2}–${hi2}`; if (hi2<n0) return {nm,Lv,o,yr:'',ag:'',past:true};
-    const y1=Math.max(lo2,n0)-n0+1, y2=hi2-n0+1; return {nm,Lv,o,yr:y1===y2?`Năm ${y1}`:`Năm ${y1}–${y2}`, ag:a0!=null?(y1===y2?`${a0+y1-1} tuổi`:`${a0+y1-1}–${a0+y2-1} tuổi`):'', me:lo2<=n0&&n0<=hi2}; });
+    const y1=Math.max(lo2,n0)-n0+1, y2=hi2-n0+1; return {nm,Lv,o,yr:y1===y2?`Năm ${y1}`:`Năm ${y1}–${y2}`, ag:agX!=null?agX:a0!=null?(y1===y2?`${a0+y1-1} tuổi`:`${a0+y1-1}–${a0+y2-1} tuổi`):'', me:lo2<=n0&&n0<=hi2}; });
   const stairs = `<div class="avoid" style="padding-top:20px"><div style="display:flex;gap:12px;align-items:flex-end;height:110px">${road.map((r,k)=>{ const h=60+k*12, bg=r.past?'#f3f4f6':r.me?'#009346':'#e8f4ec', tc=r.me?'#fff':r.past?'#9ca3af':G, t2=r.me?'#e7f6ec':r.past?'#9ca3af':'#374151';
       return `<div style="flex:1;position:relative;height:${h}px;background:${bg};border-radius:8px;text-align:center;padding-top:9px">${r.me?`<div style="position:absolute;left:50%;top:-24px;transform:translateX(-50%);font-size:11px;font-weight:800;color:#c2741a;white-space:nowrap">Con bắt đầu ▾</div>`:''}<div style="font-size:12px;font-weight:800;color:${tc}">${r.nm}</div><div style="font-size:11.5px;color:${t2}">${r.Lv}</div><div style="font-size:11.5px;font-weight:700;color:${t2}">${r.o}</div></div>`; }).join('')}</div>
     <div style="display:flex;gap:12px;margin-top:5px">${road.map(r=>`<div style="flex:1;text-align:center"><div style="font-size:12px;font-weight:800;color:${r.me?G:'#374151'}">${r.past?'—':r.yr}</div><div style="font-size:11px;color:${MUT}">${r.ag}</div></div>`).join('')}</div>
@@ -1642,7 +1647,7 @@ const trialUI = () => { const d = all.get(sel)||{}; return {on: $('trialSel').va
 const ED = [['eName','name'],['eAge','age'],['eDate','date'],['eMode','mode'],['eRes','obs'],['eAtt','sup'],['eNote','note'],['eBoard','board'],['eOuts','outs'],['eTest','test'],['eRoad','road'],['eRoadNote','roadNote']];
 function edAuto(X){ const d = all.get(sel)||{}; const R = calc(X), over = ($('recOver').value||'').trim();
   const A = setOf(X).separate ? autoParts(X,R,over,trialUI()) : {note: X.note||''};
-  if (setOf(X).view) Object.assign(A, {test: testDef(X), road: ROAD_DEF, roadNote: ROADNOTE_DEF}); return Object.assign({name:X.name||'', age:X.age||'', date:X.date||'', mode:X.mode||''}, A); }
+  if (setOf(X).view) Object.assign(A, {test: testDef(X), road: roadDefFor(X, over), roadNote: ROADNOTE_DEF}); return Object.assign({name:X.name||'', age:X.age||'', date:X.date||'', mode:X.mode||''}, A); }
 function edRead(){ const d = all.get(sel); if (!d) return {}; const X = d.sheet||{};
   const Xi = Object.assign({}, X); for (const k of ['name','age','date','mode']){ const v=$(ED.find(e=>e[1]===k)[0]).value; if (v!=='' && v!==(X[k]||'')) Xi[k]=v; }
   const A = edAuto(Xi), E = {};

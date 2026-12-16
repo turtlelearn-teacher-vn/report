@@ -868,6 +868,25 @@ SETS.apt3.view = [['nghe',[['tone',0,'Phân biệt thanh điệu'],['nghe',0,'Ng
   ['noi',[['noi',0,'Nghe – nhắc lại'],['noi',1,'Nhìn tranh – trả lời'],['goi',0,'Nhìn tranh – gọi tên'],['recall',0,'Nhớ lại từ cuối buổi']]],
   ['doc',[['doc',0,'Đọc chữ – chọn tranh','Thẻ chữ có tranh gợi ý – chọn tranh']]],
   ['viet',[['viet',0,'Nhìn mẫu – chép chữ','Tô chữ theo nét mẫu']]]];
+/* bộ đề cũ (A01, B02, Beginner 01) dùng chung khung báo cáo mới, lấy điểm từ chính bộ đề đó */
+SETS.apt2.view = [['nghe',[['tone',0,'Phân biệt thanh điệu'],['nghe',0,'Nghe – chọn tranh']]],
+  ['noi',[['noi',0,'Nghe – nhắc lại'],['noi',1,'Nhìn tranh – trả lời'],['goi',0,'Nhìn tranh – gọi tên'],['recall',0,'Nhớ lại từ cuối buổi']]],
+  ['doc',[['doc',0,'Đọc chữ – chọn tranh','Thẻ chữ có tranh gợi ý – chọn tranh']]],
+  ['viet',[['viet',0,'Viết']]]];
+SETS.apt1.view = [['nghe',[['tone',0,'Phân biệt thanh điệu'],['nghe',0,'Nghe – chọn tranh'],['dich',0,'Nghe hiểu nghĩa (Trung → Việt)']]],
+  ['noi',[['noi',0,'Nghe – nhắc lại'],['noi',1,'Nhìn tranh – trả lời'],['dich',1,'Việt → Trung','Nhìn tranh – gọi tên'],['recall',0,'Nhớ lại từ cuối buổi']]],
+  ['doc',[['doc',0,'Đọc chữ – chọn tranh']]],
+  ['viet',[['viet',0,'Viết']]]];
+Object.assign(SETS.bo1, {apt:true, title:SETS.apt1.title, testLabel:'Beginner 01 (bản cũ)',
+  comps:[
+    {id:'phon', vn:'Cảm thụ ngữ âm', what:'Bắt chước âm, thanh điệu tiếng Trung', parts:[['noi',0]]},
+    {id:'mem', vn:'Ghi nhớ liên kết', what:'Ghi nhớ âm – nghĩa của từ mới vừa học', parts:[['nghe',0],['dich',0]]},
+    {id:'sym', vn:'Liên kết âm – hình – chữ', what:'Liên kết mặt chữ Hán với âm và nghĩa', parts:[['doc',0]]},
+    {id:'prod', vn:'Phản xạ vận dụng', what:'Chủ động dùng từ mới để trả lời, nói lại', parts:[['noi',1],['dich',1]]}],
+  view:[['nghe',[['nghe',0,'Nghe – chọn tranh'],['dich',0,'Nghe hiểu nghĩa (Trung → Việt)']]],
+    ['noi',[['noi',0,'Nghe – nhắc lại'],['noi',1,'Nhìn tranh – trả lời'],['dich',1,'Việt → Trung']]],
+    ['doc',[['doc',0,'Đọc chữ – chọn tranh']]],
+    ['viet',[['viet',0,'Viết']]]]});
 function viewOf(X){ const st=setOf(X); if (!st.view) return null; const SKX=skOf(X), by=id=>SKX.find(k=>k.id===id), yg=(ageOf(X)??99)<=5;
   return st.view.map(([id,parts])=>({sk:by(id), rows:parts.map(([pid,j,l,ly])=>{ const k=by(pid); return {k, j, g:k&&k.grp[j], name:(yg&&ly)||l, on:!!(k && !k.skip && !(X.off||{})[pid] && k.grp[j])}; }).filter(r=>r.k && r.k.grp[r.j])})); }
 const DEFSET = 'apt3'; SETS.apt1.code = 'A01'; SETS.apt2.code = 'B02';
@@ -1386,7 +1405,7 @@ function reportV2(X, d){
   const BD = '#cfe6d7';
   const cell = (k,en,v2,last) => `<div style="padding:6px 16px;${last?'':`border-right:1px solid ${BD};`}"><div style="font-size:10.5px;letter-spacing:.5px;color:${MUT}"><span style="text-transform:uppercase;font-weight:700">${k}</span> <span style="color:#9ca3af;font-style:italic">· ${en}</span></div><div style="font-size:14.5px;font-weight:800;color:${INK};margin-top:2px">${v2}</div></div>`;
   const info = `<div style="font-family:'Nunito','Be Vietnam Pro',sans-serif;margin-top:12px;border:1px solid ${BD};border-radius:12px;overflow:hidden"><div style="display:flex;align-items:center;justify-content:space-between;background:#009346;padding:8px 20px"><div style="font-size:11px;letter-spacing:.8px;color:#d9f2e3"><span style="text-transform:uppercase;font-weight:700">Thông tin học viên</span><span style="font-style:italic;opacity:.85"> · Student information</span></div><div style="font-size:24px;font-weight:900;color:#fff;line-height:1.2">${esc(X.name)||'—'}</div></div>
-    <div style="display:grid;grid-template-columns:0.8fr 1.25fr 1fr;padding:2px 4px">${cell('Tuổi','Age', esc(X.age)?`${esc(X.age)} tuổi`:'—')}${cell('Trình độ hiện tại','Current level','Chưa tiếp xúc tiếng Trung')}${cell('Bài đánh giá','Test form',`${esc(st.test)} · Form ${esc(st.code)}`,1)}</div>
+    <div style="display:grid;grid-template-columns:0.8fr 1.25fr 1fr;padding:2px 4px">${cell('Tuổi','Age', esc(X.age)?`${esc(X.age)} tuổi`:'—')}${cell('Trình độ hiện tại','Current level','Chưa tiếp xúc')}${cell('Bài đánh giá','Test form',(st.testLabel?esc(st.testLabel):`${esc(st.test)} · Form ${esc(st.code)}`),1)}</div>
     <div style="display:grid;grid-template-columns:0.8fr 1.25fr 1fr;padding:2px 4px;border-top:1px solid ${BD}">${cell('Ngày đánh giá','Test date',esc(vnDate(X.date))||'—')}${cell('Hình thức','Mode',modeVN(X))}${cell('Giáo viên','Assessor',esc(X.teacher)||'—',1)}</div></div>`;
   const col = (k,big,sub,c) => `<div style="flex:1;min-width:0;padding:0 20px;border-left:1px solid #cfe9d8">${lab(k)}<div style="font-size:21px;font-weight:800;color:${c};margin:3px 0 2px;line-height:1.2">${big}</div><div style="font-size:12px;color:#4b5563;line-height:1.5">${sub}</div></div>`;
   const hero = `<div style="margin-top:10px;background:#f4faf6;border-radius:12px;padding:8px 8px 8px 20px;display:flex;align-items:center">
@@ -1414,18 +1433,18 @@ function reportV2(X, d){
     ${R.pts?`<div style="display:flex;justify-content:space-between;padding-top:8px;font-size:13.5px;font-weight:800"><span>Tổng điểm = Chỉ số tiếp thu</span><span style="color:${G}">${fmtN(R.pts.scaled)}/100</span></div>`:''}</div>`;
   /* 03 hồ sơ năng lực tiếp thu */
   const C = compScores(X), SH = ['Ngữ âm','Ghi nhớ','Âm – hình – chữ','Vận dụng'];
-  const radar = (()=>{ const W=260, Hh=190, cx=130, cy=95, rr=58, ang=[-90,0,90,180].map(a=>a*Math.PI/180), pt=(k,f)=>[cx+rr*f*Math.cos(ang[k]), cy+rr*f*Math.sin(ang[k])];
+  const radar = (()=>{ const W=270, Hh=184, cx=135, cy=92, rr=42, ang=[-90,0,90,180].map(a=>a*Math.PI/180), pt=(k,f)=>[cx+rr*f*Math.cos(ang[k]), cy+rr*f*Math.sin(ang[k])];
     const rg = f => `<polygon points="${[0,1,2,3].map(k=>pt(k,f).join(',')).join(' ')}" fill="none" stroke="${f===1?'#c9d6cf':'#e5ebe7'}" stroke-width="1" ${f===.5||f===.8?'stroke-dasharray="3 3"':''}/>`;
     const ax = [0,1,2,3].map(k=>{ const [x,y]=pt(k,1); return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#e5ebe7"/>`; }).join('');
     const P = C.map((c,k)=>pt(k, Math.max(.04,(c.p||0)/100)));
-    const LS = 'position:absolute;font-size:11.5px;font-weight:700;color:#374151;white-space:nowrap';
+    const LS = 'position:absolute;font-size:10.5px;font-weight:700;color:#374151;white-space:nowrap';
     const SP = k => `${SH[k]}<span style="font-weight:500;color:#6b7280"> ${C[k].p!=null?C[k].p+'%':''}</span>`;
-    const lb = `<div style="${LS};left:${cx}px;top:${cy-rr-20}px;transform:translateX(-50%)">${SP(0)}</div><div style="${LS};left:${cx+rr+6}px;top:${cy-8}px">${SP(1)}</div><div style="${LS};left:${cx}px;top:${cy+rr+4}px;transform:translateX(-50%)">${SP(2)}</div><div style="${LS};right:${W-cx+rr+6}px;top:${cy-8}px">${SP(3)}</div>`;
+    const lb = `<div style="${LS};left:${cx}px;top:${cy-rr-27}px;transform:translateX(-50%)">${SP(0)}</div><div style="${LS};left:${cx+rr+14}px;top:${cy-8}px">${SP(1)}</div><div style="${LS};left:${cx}px;top:${cy+rr+11}px;transform:translateX(-50%)">${SP(2)}</div><div style="${LS};right:${W-cx+rr+14}px;top:${cy-8}px">${SP(3)}</div>`;
     return `<div style="position:relative;width:${W}px;height:${Hh}px"><svg width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" style="display:block">${rg(1)}${rg(.8)}${rg(.5)}${ax}<polygon points="${P.map(p=>p.join(',')).join(' ')}" fill="rgba(0,147,70,.14)" stroke="#009346" stroke-width="1.8"/>${P.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.2" fill="#fff" stroke="#009346" stroke-width="1.8"/>`).join('')}</svg>${lb}</div>`; })();
   const profL = C.map(c=>{ const b=bandX(X,c.p);
     return `<div style="display:grid;grid-template-columns:1fr 34px 122px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #f1f2f4"><div style="font-size:13px;font-weight:700;color:${INK}">${esc(c.vn)}</div><div style="font-size:12px;color:${MUT};text-align:right">${c.p!=null?c.p+'%':''}</div><div style="text-align:right;font-size:11.5px;font-weight:700;color:${c.p!=null?BC[b[0]]:MUT}">${c.p!=null?b[1]:'—'}</div></div>`; }).join('');
   const topC = C.filter(c=>c.p!=null).sort((a,b)=>b.p-a.p), strong = topC.filter(c=>c.p>=50).slice(0,2), weak = topC.slice().reverse().find(c=>c.p<80 && !strong.includes(c));
-  const prof = `<div class="avoid" style="display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:center">${radar}<div>${profL}
+  const prof = `<div class="avoid" style="display:grid;grid-template-columns:270px minmax(0,1fr);gap:24px;align-items:center">${radar}<div>${profL}
     <div style="margin-top:8px;font-size:12px;line-height:1.55"><span style="color:${G};font-weight:800">Điểm mạnh:</span> ${strong.length?strong.map(c=>esc(c.vn)).join(', '):'—'}<br><span style="color:#c2741a;font-weight:800">Cần cải thiện:</span> ${weak?esc(weak.vn):'Duy trì đều các năng lực'}</div></div></div>`;
   /* 04 nhận xét giáo viên (3 nội dung) */
   const obs = g('obs'), sup = g('sup');
@@ -1448,7 +1467,7 @@ function reportV2(X, d){
     `${bline('Căn cứ đánh giá', `Chỉ số tiếp thu ${score!=null?fmtN(score):'—'}/100${nb?` – ${nb[1].toLowerCase()} (nhóm ${grpN} tuổi)`:''}; thái độ học tập: ${soft(attLabel(R.gv)).toLowerCase()}.`)}
      ${bline('Đề xuất', `<b>${esc(lv)}${stg?` – giai đoạn ${esc(stg)}`:''}</b>${clsN?`, lớp ${esc(clsN)}`:T.wait?'; lịch lớp sẽ được thông báo khi lớp phù hợp khai giảng':''}.${when?` Buổi học thử: ${when}.`:''} ${why}`)}
      <div style="display:grid;grid-template-columns:132px 1fr;gap:10px;padding:5px 0"><div style="font-size:12px;font-weight:800;color:${G}">Đánh giá lại</div><div style="font-size:12.5px;line-height:1.55;color:${INK}">Sau 2–3 tuần học đầu tiên; giáo viên xác nhận sự phù hợp của lớp với phụ huynh.</div></div>`;
-  const board = `<div class="avoid" style="background:#f4faf6;border-radius:12px;padding:10px 18px;margin-bottom:4px"><div style="font-size:12.5px;font-weight:800;color:${G};padding:4px 0 6px">Đề xuất của Ban chuyên môn</div>${boardBody}</div>`;
+  const board = `<div class="avoid" style="background:#f4faf6;border-radius:12px;padding:10px 18px;margin-bottom:4px"><div style="font-size:12.5px;font-weight:800;color:${INK};padding:4px 0 6px">Đề xuất của Ban chuyên môn</div>${boardBody}</div>`;
   /* 06 lộ trình: bậc thang */
   const road = [['Tiếp xúc sớm',1,3,'Tiền YCT'],['Xây dựng nền tảng',4,4,'YCT 1+'],['Mở rộng giao tiếp',5,6,'YCT 2+'],['Phát triển',7,8,'YCT 3+'],['Nâng cao',9,10,'YCT 4+']].map(([nm,lo2,hi2,o])=>{
     const Lv = lo2===hi2?`Level ${lo2}`:`Level ${lo2}–${hi2}`; if (hi2<n0) return {nm,Lv,o,yr:'',ag:'',past:true};
@@ -1476,7 +1495,7 @@ function reportV2(X, d){
       `<b>4 kỹ năng</b> và <b>4 năng lực</b> là hai cách phân tích cùng một bài: theo nội dung bài (Nghe, Nói, Đọc, Viết) và theo cách con tiếp nhận ngôn ngữ.`,
       `<b>Mức của từng năng lực</b> theo tỉ lệ đạt: từ 80% – Tiếp thu rất nhanh; 50–79% – Tiếp thu tốt; dưới 50% – Cần làm quen thêm.`,
       `<b>Thái độ học tập</b> do giáo viên quan sát theo 5 tiêu chí, không cộng vào chỉ số.`].map(dot).join('')}</div>`;
-  const comps = `<table><tbody>${[['Cảm thụ ngữ âm','Thanh điệu · Nghe – nhắc lại','Phân biệt và bắt chước đúng âm, thanh điệu.'],['Ghi nhớ liên kết','Nghe – chọn tranh · Nhớ lại','Ghi nhớ âm – nghĩa của từ mới và nhớ lại sau một khoảng thời gian.'],['Liên kết âm – hình – chữ','Đọc · Viết','Nhận diện chữ Hán, nối với âm và nghĩa; tái hiện hình chữ.'],['Phản xạ vận dụng','Nhìn tranh – trả lời · Gọi tên','Chủ động dùng từ vừa học để trả lời và gọi tên.']].map(([n,src,t])=>`<tr><td style="padding:7px 8px;border-bottom:1px solid ${LINE};font-size:12.5px;font-weight:800;width:30%;vertical-align:top">${n}</td><td style="padding:7px 8px;border-bottom:1px solid ${LINE};font-size:12px;color:#4b5563;vertical-align:top">${t}<div style="font-size:11px;color:${MUT};margin-top:1px">Phần bài: ${src}</div></td></tr>`).join('')}</tbody></table>`;
+  const comps = `<table><tbody>${(st.code==='B03' ? [['Cảm thụ ngữ âm','Thanh điệu · Nghe – nhắc lại','Phân biệt và bắt chước đúng âm, thanh điệu.'],['Ghi nhớ liên kết','Nghe – chọn tranh · Nhớ lại','Ghi nhớ âm – nghĩa của từ mới và nhớ lại sau một khoảng thời gian.'],['Liên kết âm – hình – chữ','Đọc · Viết','Nhận diện chữ Hán, nối với âm và nghĩa; tái hiện hình chữ.'],['Phản xạ vận dụng','Nhìn tranh – trả lời · Gọi tên','Chủ động dùng từ vừa học để trả lời và gọi tên.']] : C.map(c=>{ const SKX=skOf(X); return [c.vn, c.parts.map(([id,jj])=>{ const k=SKX.find(q=>q.id===id); return k&&k.grp[jj] ? ((ageOf(X)??99)<=5&&k.labelsYoung?k.labelsYoung[jj]:(k.labels||[])[jj]) : ''; }).filter(Boolean).join(' · '), c.what+'.']; })).map(([n,src,t])=>`<tr><td style="padding:7px 8px;border-bottom:1px solid ${LINE};font-size:12.5px;font-weight:800;width:30%;vertical-align:top">${n}</td><td style="padding:7px 8px;border-bottom:1px solid ${LINE};font-size:12px;color:#4b5563;vertical-align:top">${t}<div style="font-size:11px;color:${MUT};margin-top:1px">Phần bài: ${src}</div></td></tr>`).join('')}</tbody></table>`;
   const grpBar = (labT,l2,h2,me) => `<div style="display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center;padding:4px 10px;border-radius:8px;${me?'background:#f4faf6':''}"><div style="font-size:12.5px;font-weight:${me?800:600};${me?`color:${G}`:''}">${labT}${me?'<div style="font-size:10.5px;font-weight:600">Nhóm của con</div>':''}</div>${gauge(null,l2,h2,500,false)}</div>`;
   const HT = young ? {phon:'Cùng con hát bài hát thiếu nhi tiếng Trung, vừa hát vừa làm động tác tay theo thanh điệu.',mem:'Chơi trò lật thẻ tranh: con nhìn tranh và nói từ tiếng Trung đã học.',sym:'Cùng con tô chữ Hán cỡ lớn theo nét mẫu, mỗi ngày 1 chữ.',prod:'Chỉ đồ chơi, con vật quen thuộc và đố con gọi tên bằng tiếng Trung.'}
     : {phon:'Cùng con nghe và bắt chước các từ khác thanh (mā – má – mǎ – mà), vừa đọc vừa vẽ dấu thanh bằng tay.',mem:'Ôn từ mới bằng thẻ tranh – từ vào buổi tối và sáng hôm sau.',sym:'Cùng con tô và chép lại 1–2 chữ Hán đơn giản mỗi ngày.',prod:'Đố con gọi tên đồ vật quanh nhà và dùng câu chào hỏi bằng tiếng Trung.'};

@@ -927,15 +927,17 @@ function levelTable(X){ const st = setOf(X); if (!st.levels) return null; const 
   const rows = SKX.map(sk=>{ const on = !sk.skip && !(X.off||{})[sk.id]; return {sk, on, cells: st.levels.map((_,k)=> on && sk.grp[k] ? grpScore(X,sk.grp[k]) : null), tot: on ? skillScore(X,sk) : null}; });
   const lv = st.levels.map((_,k)=>{ let got=0,max=0; rows.forEach(r=>{ const c=r.cells[k]; if (c){ got+=c.got; max+=c.max; } }); return {got,max,p:max?got/max:0}; });
   let N = 0; while (N<lv.length && lv[N].max && lv[N].p>=0.7) N++;
-  const weak = rows.filter(r=>r.tot && r.tot.p<50).map(r=>r.sk.vn);
+  { let N0 = 0; while (N0<lv.length && lv[N0].max && lv[N0].p>=0.7) N0++; const S = Math.min(N0, lv.length-1);
+    rows.forEach(r=>{ if (!r.on) { r.sc = null; return; } let g=0,m=0; r.cells.forEach((c,k)=>{ if (c && k<=S){ g+=c.got; m+=c.max; } }); r.sc = m ? {got:g, max:m, p:Math.round(g/m*100)} : null; }); }
+  const weak = rows.filter(r=>r.sc && r.sc.p<50).map(r=>r.sk.vn);
   const anyAns = Object.keys(X.ans||{}).length>0;
   let rec, why; const extra = {nm:'', Lv:'', lvN:null, when:''};
   if (!anyAns){ rec='—'; why=''; }
   else if (N>=lv.length){ const sg = stageOfYCT(st.levels[lv.length-1]); Object.assign(extra, {lvN: sg ? sg.lo : null}); rec='Lớp trên YCT 4'; why='Đạt liên tục cả 4 cấp YCT 1–4; Ban chuyên môn kiểm tra thêm để xếp lớp phù hợp.'; }
   else { const nm = st.levels[N], sg = stageOfYCT(nm), mid = lv[N].p>=0.4;
-    Object.assign(extra, {nm, Lv: sg ? sg.Lv : '', lvN: sg ? sg.lo : null, when: `Bắt đầu học từ ${nm}`});
-    rec = `Lớp ${nm}${sg?` – ${sg.Lv}`:''}`;
-    why = `${N?`Đạt liên tục đến ${st.levels[N-1]}`:'Chưa đạt YCT 1'}; ${nm} được ${fmtN(lv[N].got)}/${fmtN(lv[N].max)} điểm (${Math.round(lv[N].p*100)}%, ${mid?'đạt một phần':'chưa đạt'}) nên con bắt đầu học từ ${nm}.`; }
+    Object.assign(extra, {nm, Lv: sg ? `Level ${sg.lo}` : '', lvN: sg ? sg.lo : null, when: `Mục tiêu: ${nm}`});
+    rec = sg ? `Level ${sg.lo} · mục tiêu ${nm}` : `Lớp ${nm}`;
+    why = `${N?`Con nắm vững nội dung đến ${st.levels[N-1]}`:'Con đã có nền tảng ban đầu'}; ở ${nm} con đã làm được ${fmtN(lv[N].got)}/${fmtN(lv[N].max)} điểm (${Math.round(lv[N].p*100)}%), phù hợp để con bắt đầu học từ ${nm}.`; }
   return Object.assign({rows, lv, N, weak, rec, why, anyAns}, extra);
 }
 function levelTableHTML(X, T){ T = T || levelTable(X); const st = setOf(X), th='padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:11.5px;color:#6b7280;text-align:center', td='padding:6px 8px;border-bottom:1px solid #f1f2f4;text-align:center;font-size:12.5px';
@@ -1585,10 +1587,11 @@ function reportPT(X, d){
   const G = '#00733a', MUT = '#6b7280', LINE = '#e5e7eb', INK = '#1f2937', BD = '#cfe6d7';
   const soft = l => l==='Cần cố gắng' ? 'Cần khích lệ thêm' : l;
   const paras = t => String(t||'').split(/\n+/).map(x=>x.trim()).filter(Boolean).map(x=>`<p style="margin:0 0 5px">${esc(x)}</p>`).join('');
-  const H = (n,t,en) => `<div class="avoid" style="display:flex;align-items:baseline;gap:10px;margin:15px 0 8px"><span style="font-size:12px;font-weight:800;color:#fff;background:#009346;border-radius:5px;padding:2px 7px">${n}</span><span style="font-size:16px;font-weight:800;color:${INK}">${t}</span>${en?`<span style="font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:#9ca3af">${en}</span>`:''}</div>`;
+  const H = (n,t,en) => `<div class="avoid" style="display:flex;align-items:baseline;gap:10px;margin:${n<'03'?'22px 0 10px':'15px 0 8px'}"><span style="font-size:12px;font-weight:800;color:#fff;background:#009346;border-radius:5px;padding:2px 7px">${n}</span><span style="font-size:16px;font-weight:800;color:${INK}">${t}</span>${en?`<span style="font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:#9ca3af">${en}</span>`:''}</div>`;
   const lab = t => `<div style="font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:${MUT}">${t}</div>`;
   const dot = t => `<div style="display:flex;gap:8px;margin:2px 0"><span style="color:#009346;font-weight:800">✓</span><span>${t}</span></div>`;
-  const RT = x => !T.anyAns||!x.max ? null : x.p>=0.7 ? ['Đạt','#0b7a45','#e3f4ea'] : x.p>=0.4 ? ['Đạt một phần','#2f5fb0','#e1ebfb'] : ['Chưa đạt','#9a5a12','#fbecd5'];
+  const S = Math.min(T.N, st.levels.length-1), scopeL = st.levels[S];
+  const RK = k => { const x = T.lv[k]; if (!T.anyAns || !x.max) return null; if (k<T.N || (k===S && x.p>=0.7)) return ['Vững','#0b7a45','#e3f4ea']; if (k===S) return x.p>=0.4 ? ['Đang phát triển','#2f5fb0','#e1ebfb'] : ['Bắt đầu học','#b45309','#fdf1e2']; return ['Nội dung sắp tới','#6b7280','#f1f2f4']; };
   const chip = m => m ? `<span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;color:${m[1]};background:${m[2]};white-space:nowrap">${m[0]}</span>` : '<span style="color:#9ca3af">—</span>';
   const when = TR.on && TR.date ? (()=>{ const [y,m,dd]=TR.date.split('-').map(Number); return `${WDT[new Date(y,m-1,dd).getDay()]}, ${String(dd).padStart(2,'0')}/${String(m).padStart(2,'0')}/${y}${TR.time?` · ${esc(TR.time)}`:''}`; })() : '';
   const recTxt = over || T.rec, L0 = over ? lvOf(over) : null, n0 = L0 ? L0.n : (T.lvN || 4), a0 = ageOf(X);
@@ -1597,27 +1600,29 @@ function reportPT(X, d){
   const hdr = `<div class="hdr"><div style="display:flex;align-items:center;gap:10px"><img src="${LOGO}" alt=""><span style="font-size:26px;font-weight:700;color:#009346;white-space:nowrap">Turtle Learn</span></div><div class="ttl"><h1 style="font-size:23px;white-space:nowrap;letter-spacing:.4px">YCT PLACEMENT TEST</h1><div style="font-size:12px;letter-spacing:.2px;color:#4b5563">Kết quả kiểm tra đầu vào · Lộ trình YCT</div>${d.code?`<div style="margin-top:4px;font-size:11px;color:${MUT};letter-spacing:0">Mã báo cáo: <b style="color:${INK}">${esc(d.code)}</b>${X.date?` · Hiệu lực đến: <b style="color:${INK}">${validTo(X.date)}</b>`:''}</div>`:''}</div></div>`;
   const cell = (k,en,v2,last) => `<div style="padding:6px 16px;${last?'':`border-right:1px solid ${BD};`}"><div style="font-size:10.5px;letter-spacing:.5px;color:${MUT};white-space:nowrap"><span style="text-transform:uppercase;font-weight:700">${k}</span> <span style="color:#9ca3af;font-style:italic">· ${en}</span></div><div style="font-size:${String(v2).length>24?12.5:14.5}px;font-weight:800;color:${INK};margin-top:2px;line-height:1.3">${v2}</div></div>`;
   const info = `<div style="font-family:'Nunito','Be Vietnam Pro',sans-serif;margin-top:12px;border:1px solid ${BD};border-radius:12px;overflow:hidden"><div style="display:flex;align-items:center;justify-content:space-between;background:#009346;padding:8px 20px"><div style="font-size:11px;letter-spacing:.8px;color:#d9f2e3"><span style="text-transform:uppercase;font-weight:700">Thông tin học viên</span><span style="font-style:italic;opacity:.85"> · Student information</span></div><div style="font-size:24px;font-weight:900;color:#fff;line-height:1.2">${esc(X.name)||'—'}</div></div>
-    <div style="display:grid;grid-template-columns:0.8fr 1.25fr 1fr;padding:2px 4px">${cell('Tuổi','Age', esc(X.age)?`${esc(X.age)}${/tuổi|\d{4}/.test(X.age)?'':' tuổi'}`:'—')}${cell('Trình độ hiện tại','Current level','Đã học tiếng Trung')}${cell('Bài đánh giá','Test form',esc((E.test!=null && String(E.test).trim()) ? E.test : testDef(X)),1)}</div>
+    <div style="display:grid;grid-template-columns:0.8fr 1.25fr 1fr;padding:2px 4px">${cell('Tuổi','Age', esc(X.age)?`${esc(X.age)}${/tuổi|\d{4}/.test(X.age)?'':' tuổi'}`:'—')}${cell('Trình độ hiện tại','Current level','Đã tiếp xúc')}${cell('Bài đánh giá','Test form',esc((E.test!=null && String(E.test).trim()) ? E.test : testDef(X)),1)}</div>
     <div style="display:grid;grid-template-columns:0.8fr 1.25fr 1fr;padding:2px 4px;border-top:1px solid ${BD}">${cell('Ngày đánh giá','Test date',esc(vnDate(X.date))||'—')}${cell('Hình thức','Mode',modeVN(X))}${cell('Giáo viên','Assessor',esc(X.teacher)||'—',1)}</div></div>`;
   const ring = (()=>{ const R0=46, Cc=2*Math.PI*R0, gap=6, seg=(Cc-4*gap)/4;
-    const arcs = st.levels.map((_,k)=>{ const m = RT(T.lv[k]), col = !m ? '#dcefe3' : k<T.N ? '#009346' : m[0]==='Đạt một phần' ? '#7cc49a' : '#dcefe3';
+    const arcs = st.levels.map((_,k)=>{ const m = RK(k), col = !m ? '#dcefe3' : k<T.N ? '#009346' : m[0]==='Đang phát triển' ? '#7cc49a' : '#dcefe3';
       return `<circle cx="60" cy="60" r="${R0}" fill="none" stroke="${col}" stroke-width="10" stroke-dasharray="${seg.toFixed(1)} ${(Cc-seg).toFixed(1)}" stroke-dashoffset="${(-k*(seg+gap)).toFixed(1)}"/>`; }).join('');
     const big = !T.anyAns ? '—' : T.N ? st.levels[T.N-1] : 'Tiền YCT';
     return `<div style="position:relative;width:108px;height:108px;flex:0 0 108px"><svg width="108" height="108" viewBox="0 0 120 120" style="display:block;transform:rotate(-90deg)">${arcs}</svg><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><div style="font-size:10px;color:${MUT};letter-spacing:.5px">CẤP ĐẠT</div><div style="font-size:${big.length>6?15:18}px;font-weight:800;line-height:1.15;color:${G}">${big}</div></div></div>`; })();
   const col = (k,big,sub,c) => `<div style="flex:1;min-width:0;padding:0 20px;border-left:1px solid #cfe9d8">${lab(k)}<div style="font-size:21px;font-weight:800;color:${c};margin:3px 0 2px;line-height:1.2">${big}</div><div style="font-size:12px;color:#4b5563;line-height:1.5">${sub}</div></div>`;
   const clsN = TR.cn ? esc(TR.cn) : '';
-  const recMain = over ? esc(over) : T.nm ? `${T.nm} · ${T.Lv}` : esc(T.rec);
-  const hero = `<div style="margin-top:10px;background:#f4faf6;border-radius:12px;padding:8px 8px 8px 20px;display:flex;align-items:center">
+  const recMain = over ? esc(over) : T.Lv ? T.Lv : T.nm ? T.nm : esc(T.rec);
+  const stageNm = (()=>{ const src = (E.road!=null && String(E.road).trim()) ? String(E.road) : ROAD_DEF; for (const l of src.split(/\n+/)){ const p=l.split('|').map(x=>x.trim()), m=String(p[1]||'').match(/(\d+)\s*(?:[–-]\s*(\d+))?/); if (m && +m[1]<=n0 && n0<=+(m[2]||m[1])) return p[0]; } return ''; })();
+  const lvStart = L0 ? `Level ${L0.n}` : T.Lv;
+  const hero = `<div style="margin-top:14px;background:#f4faf6;border-radius:12px;padding:14px 8px 14px 24px;display:flex;align-items:center">
     <div style="padding-right:18px">${ring}</div>
-    ${col('Mức đánh giá · Level rating', !T.anyAns?'—':T.N>=st.levels.length?'Vững YCT 1–4':T.N?`Vững ${st.levels[T.N-1]}`:'Cần củng cố YCT 1', !T.anyAns?'':T.N>=st.levels.length?'Đạt cả 4 cấp YCT':`${st.levels[Math.min(T.N,3)]}: ${(RT(T.lv[Math.min(T.N,3)])||['—'])[0].toLowerCase()}`, T.N?'#0b7a45':'#c2741a')}
-    ${col('Đề xuất xếp lớp', recMain, [over?'':T.when, clsN?`Lớp ${clsN}`:TR.wait?'Đang sắp xếp lớp':'', when?`Học thử: ${when}`:''].filter(Boolean).join('<br>'), G)}
+    ${col('Mức đánh giá · Level rating', !T.anyAns?'—':T.N>=st.levels.length?'Vững YCT 1–4':T.N?`Vững ${st.levels[T.N-1]}`:'Đang xây nền YCT 1', !T.anyAns?'':T.N>=st.levels.length?'Đạt cả 4 cấp YCT':`${scopeL}: ${(RK(S)||['—'])[0].toLowerCase()}`, '#0b7a45')}
+    ${col('Đề xuất xếp lớp', recMain, [stageNm&&!over?`Giai đoạn ${esc(stageNm)}`:'', over?'':T.when, clsN?`Lớp ${clsN}`:TR.wait?'Đang sắp xếp lớp':'', when?`Học thử: ${when}`:''].filter(Boolean).join('<br>'), G)}
   </div>`;
   /* 01 kết quả theo cấp YCT */
-  const lvCards = `<div class="avoid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">${st.levels.map((l,k)=>{ const x=T.lv[k], m=RT(x), p=x.max?Math.round(x.p*100):null, me=T.anyAns&&k===Math.min(T.N,3)&&T.N<4;
-      return `<div style="border:1px solid ${me?'#009346':BD};border-radius:12px;padding:10px 12px;${me?'background:#f4faf6':''}"><div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:14px;font-weight:800;color:${INK}">${l}</div><div style="font-size:12.5px;font-weight:700;color:${MUT}">${x.max?`${fmtN(x.got)}/${fmtN(x.max)}`:'—'}</div></div>
+  const lvCards = `<div class="avoid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">${st.levels.map((l,k)=>{ const x=T.lv[k], m=RK(k), fut=T.anyAns&&k>S, p=x.max?Math.round(x.p*100):null, me=T.anyAns&&k===S&&T.N<4;
+      return `<div style="border:1px solid ${me?'#009346':BD};border-radius:12px;padding:12px 14px;${me?'background:#f4faf6':''}"><div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:14px;font-weight:800;color:${INK}">${l}</div><div style="font-size:12.5px;font-weight:700;color:${MUT}">${x.max?`${fmtN(x.got)}/${fmtN(x.max)}`:''}</div></div>
         <div style="height:8px;background:#eef1ef;border-radius:4px;overflow:hidden;margin:8px 0 8px;position:relative"><div style="height:8px;width:${p||0}%;background:${m?m[1]:'#cbd5e1'};border-radius:4px"></div></div>
         <div style="display:flex;justify-content:space-between;align-items:center">${chip(m)}<span style="font-size:11.5px;color:${MUT}">${p!=null?p+'%':''}</span></div></div>`; }).join('')}</div>
-    <div style="font-size:11.5px;color:${MUT};line-height:1.5;margin-top:6px">Mỗi cấp gồm câu hỏi ở cả ${T.rows.filter(r=>r.on).length} kỹ năng. <b>Đạt</b> từ 70% · <b>Đạt một phần</b> 40–69% · <b>Chưa đạt</b> dưới 40%. Ô viền xanh là cấp con được đề xuất học.</div>`;
+    <div style="font-size:11.5px;color:${MUT};line-height:1.5;margin-top:6px"><b>Vững</b>: nắm chắc nội dung cấp (từ 70%) · <b>Đang phát triển</b>: đã nắm một phần · <b>Bắt đầu học</b>: cấp con học tiếp theo · <b>Nội dung sắp tới</b>: các cấp con sẽ học sau. Ô viền xanh là cấp con bắt đầu học.</div>`;
   /* 02 kết quả theo kỹ năng */
   const GS = ['#00733a','#009346','#3aa86b','#6cc08f','#8fd0aa'];
   const skl = `<div class="avoid">${T.rows.map((r,si)=>{ const p=r.tot?r.tot.p:null;
@@ -1626,31 +1631,43 @@ function reportPT(X, d){
         <div style="text-align:right;font-size:12px;color:${MUT}">${p!=null?p+'%':''}</div><div style="text-align:right;font-size:13.5px;font-weight:700">${p!=null?`${fmtN(r.tot.got)}/${fmtN(r.tot.max)}`:'—'}</div></div>`; }).join('')}
     <div style="display:flex;justify-content:space-between;padding-top:8px;font-size:12.5px"><span><b>Kỹ năng cần bổ trợ</b> (dưới 50%): ${T.anyAns?(T.weak.join(', ')||'không có'):'—'}</span><span style="font-weight:800;color:${G}">${R.pts?`Tổng ${fmtN(R.pts.got)}/${fmtN(R.pts.max)}`:''}</span></div></div>`;
   /* 03 bảng điểm chi tiết */
-  const th='padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:11px;color:#6b7280;text-align:center;text-transform:uppercase;letter-spacing:.5px', td='padding:6px 8px;border-bottom:1px solid #f1f2f4;text-align:center;font-size:12.5px';
-  const matrix = `<div class="avoid"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="${th};text-align:left">Kỹ năng</th>${st.levels.map(l=>`<th style="${th}">${l}</th>`).join('')}<th style="${th}">Tổng</th><th style="${th}">Tỉ lệ</th></tr></thead><tbody>
-    ${T.rows.map(r=>`<tr><td style="${td};text-align:left;font-weight:700">${r.sk.vn} <span style="font-family:'Noto Sans SC';font-weight:500;color:${MUT};font-size:11.5px">${r.sk.zh}</span></td>${r.cells.map(c=>`<td style="${td}">${c?`${fmtN(c.got)}/${fmtN(c.max)}`:'<span style="color:#9ca3af">—</span>'}</td>`).join('')}<td style="${td};font-weight:700">${r.tot?`${fmtN(r.tot.got)}/${fmtN(r.tot.max)}`:'—'}</td><td style="${td};width:130px">${r.tot?`<div style="display:flex;align-items:center;gap:6px"><div style="flex:1;height:8px;background:#eef1ef;border-radius:4px;overflow:hidden"><div style="height:8px;width:${r.tot.p}%;background:${r.tot.p<50?'#e0a458':'#009346'}"></div></div><span style="font-size:11px;color:${MUT};width:30px;text-align:right">${r.tot.p}%</span></div>`:`<span style="font-size:10.5px;color:${MUT};font-style:italic">${r.sk.skip?'Đánh giá ở buổi học đầu':'—'}</span>`}</td></tr>`).join('')}
-    <tr><td style="${td};text-align:left;font-weight:800">Tổng cấp</td>${T.lv.map(x=>`<td style="${td};font-weight:800">${x.max?`${fmtN(x.got)}/${fmtN(x.max)}`:'—'}</td>`).join('')}<td style="${td};font-weight:800;color:${G}">${R.pts?`${fmtN(R.pts.got)}/${fmtN(R.pts.max)}`:'—'}</td><td style="${td}"></td></tr>
-    <tr><td style="${td};text-align:left;font-weight:800;border-bottom:0">Mức đánh giá</td>${T.lv.map(x=>`<td style="${td};border-bottom:0">${chip(RT(x))}</td>`).join('')}<td style="${td};border-bottom:0"></td><td style="${td};border-bottom:0"></td></tr></tbody></table>
-    <div style="font-size:12.5px;margin-top:8px"><b>Kỹ năng cần bổ trợ</b> (dưới 50%): ${T.anyAns?(T.weak.join(', ')||'không có'):'—'}</div></div>`;
+  const th='padding:6px 6px;white-space:nowrap;border-bottom:1px solid #e5e7eb;font-size:11px;color:#6b7280;text-align:center;text-transform:uppercase;letter-spacing:.5px', td='padding:8px 8px;border-bottom:1px solid #f1f2f4;text-align:center;font-size:12.5px';
+  const radar5 = (()=>{ const W=250, Hh=224, cx=125, cy=114, rr=64, n=T.rows.length;
+    const ang = k => (-90 + 360*k/n) * Math.PI/180, pt = (k,v) => [cx + Math.cos(ang(k))*rr*v, cy + Math.sin(ang(k))*rr*v];
+    const ring = v => `<polygon points="${T.rows.map((_,k)=>pt(k,v).map(z=>z.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${v===1?'#cfd8d2':'#e2e8e4'}" stroke-width="1" ${v<1?'stroke-dasharray="3 3"':''}/>`;
+    const axes = T.rows.map((_,k)=>{ const [x,y]=pt(k,1); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#e2e8e4"/>`; }).join('');
+    const vals = T.rows.map((r,k)=> r.sc ? {k, v: Math.max(0.04, r.sc.p/100)} : null).filter(Boolean);
+    const poly = vals.length>=3 ? `<polygon points="${vals.map(o=>pt(o.k,o.v).map(z=>z.toFixed(1)).join(',')).join(' ')}" fill="rgba(0,147,70,.16)" stroke="#009346" stroke-width="2" stroke-linejoin="round"/>` : '';
+    const dots = vals.map(o=>{ const [x,y]=pt(o.k,o.v); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.6" fill="#fff" stroke="#009346" stroke-width="2"/>`; }).join('');
+    const labs = T.rows.map((r,k)=>{ const [x,y]=pt(k,1.0); const a=ang(k), dx=Math.cos(a), dy=Math.sin(a);
+      const L = x + dx*12, Tp = y + dy*12, al = Math.abs(dx)<0.2 ? 'translate(-50%,-50%)' : dx>0 ? 'translate(0,-50%)' : 'translate(-100%,-50%)';
+      return `<div style="position:absolute;left:${L.toFixed(1)}px;top:${(Tp + (dy<-0.9?-6:dy>0.5?6:0)).toFixed(1)}px;transform:${al};font-size:10.5px;font-weight:700;color:${INK};white-space:nowrap;text-align:center">${r.sk.vn} <span style="font-weight:500;color:${r.sc?MUT:'#9ca3af'}">${r.sc?r.sc.p+'%':r.sk.skip?'buổi đầu':'—'}</span></div>`; }).join('');
+    return `<div style="position:relative;width:${W}px;height:${Hh}px;margin:0 auto"><svg width="${W}" height="${Hh}" style="display:block">${[0.25,0.5,0.75,1].map(ring).join('')}${axes}${poly}${dots}</svg>${labs}</div>`; })();
+  const matrix = `<div class="avoid"><div style="display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;align-items:center"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="${th};text-align:left">Kỹ năng</th>${st.levels.map(l=>`<th style="${th}">${l}</th>`).join('')}<th style="${th}">Tổng</th></tr></thead><tbody>
+    ${T.rows.map(r=>`<tr><td style="${td};text-align:left;font-weight:700;white-space:nowrap">${r.sk.vn} <span style="font-family:'Noto Sans SC';font-weight:500;color:${MUT};font-size:11px">${r.sk.zh}</span></td>${r.cells.map((c,k)=>`<td style="${td}${k>S?';background:#fafafa':''}">${c?`<span style="${k>S?'color:#6b7280':''}">${fmtN(c.got)}/${fmtN(c.max)}</span>`:'<span style="color:#c4c8cc">—</span>'}</td>`).join('')}<td style="${td};font-weight:700">${r.sc?`${fmtN(r.sc.got)}/${fmtN(r.sc.max)}`:'—'}</td></tr>`).join('')}
+    <tr><td style="${td};text-align:left;font-weight:800;white-space:nowrap">Tổng cấp</td>${T.lv.map((x,k)=>`<td style="${td};font-weight:800${k>S?';background:#fafafa':''}">${x.max?`<span style="${k>S?'color:#6b7280':''}">${fmtN(x.got)}/${fmtN(x.max)}</span>`:'<span style="color:#c4c8cc">—</span>'}</td>`).join('')}<td style="${td};font-weight:800;color:${G}">${(()=>{ const g=T.lv.slice(0,S+1).reduce((a,x)=>a+x.got,0), m=T.lv.slice(0,S+1).reduce((a,x)=>a+x.max,0); return m?`${fmtN(g)}/${fmtN(m)}`:'—'; })()}</td></tr>
+    <tr><td style="${td};text-align:left;font-weight:800;border-bottom:0;white-space:nowrap">Mức đánh giá</td>${T.lv.map((x,k)=>{ const m=RK(k); return `<td style="${td};border-bottom:0;padding:6px 2px">${chip(m&&m[0]==='Nội dung sắp tới'?['Sắp tới',m[1],m[2]]:m)}</td>`; }).join('')}<td style="${td};border-bottom:0"></td></tr></tbody></table>${radar5}</div>
+    <div style="font-size:11.5px;color:${MUT};margin-top:6px">Cột Tổng và % trên bản đồ kỹ năng tính đến ${scopeL} (cấp con bắt đầu học); các cấp sau (nền xám) là nội dung con sẽ học, điểm chỉ để tham khảo.</div>
+    <div style="font-size:12.5px;margin-top:4px"><b>Kỹ năng ưu tiên luyện thêm:</b> ${T.anyAns?(T.weak.join(', ')||'các kỹ năng đều đồng đều'):'—'}</div></div>`;
   /* 04 nhận xét giáo viên */
   const obs = E.note!=null ? E.note : X.note, sup = X.support;
-  const strong = T.rows.filter(r=>r.tot && r.tot.p>=70).sort((a,b)=>b.tot.p-a.tot.p).slice(0,2);
-  const weakR = T.rows.filter(r=>r.tot && r.tot.p<50);
+  const strong = T.rows.filter(r=>r.sc && r.sc.p>=70).sort((a,b)=>b.sc.p-a.sc.p).slice(0,2);
+  const weakR = T.rows.filter(r=>r.sc && r.sc.p<50);
   const tline = (k,t,c) => `<div style="display:grid;grid-template-columns:150px 1fr;gap:10px;padding:3px 0"><div style="font-size:12px;font-weight:800;color:${c||G}">${k}</div><div style="font-size:12.5px;line-height:1.55;color:${INK}">${t}</div></div>`;
   const nextNm = T.nm || 'cấp tiếp theo';
   const autoSup = weakR.length ? `Trên lớp, giáo viên tăng cường luyện ${weakR.map(r=>r.sk.vn.toLowerCase()).join(', ')} qua các hoạt động thực hành ở nội dung ${esc(nextNm)}.` : `Giáo viên củng cố đồng đều các kỹ năng và bổ sung hoạt động mở rộng ở nội dung ${esc(nextNm)}.`;
   const teacher = `<div class="avoid" style="border-left:3px solid #009346;padding:2px 0 2px 16px;margin-bottom:12px">
     ${obs?tline('Ghi nhận thực tế', paras(obs)):''}
-    ${tline('Điểm mạnh', strong.length?strong.map(r=>`${r.sk.vn} (${r.tot.p}%)`).join(', ')+'.':'Con hoàn thành bài kiểm tra với sự hỗ trợ của giáo viên.')}
-    ${tline('Cần cải thiện', weakR.length?weakR.map(r=>`${r.sk.vn} (${r.tot.p}%)`).join(', ')+'.':'Chưa ghi nhận kỹ năng dưới 50%.', '#c2741a')}
+    ${tline('Điểm mạnh', [T.N?`Nắm vững nội dung ${T.N>1?'YCT 1–'+T.N:'YCT 1'}`:'', strong.length?`${strong.map(r=>r.sk.vn.toLowerCase()).join(', ')} tốt`:''].filter(Boolean).join('; ').replace(/^./,c=>c.toUpperCase())+'.' || 'Con hợp tác và hoàn thành bài kiểm tra.')}
+    ${tline('Cần luyện thêm', weakR.length?`${weakR.map(r=>r.sk.vn).join(', ')}, để theo kịp nội dung ${scopeL}.`:`Duy trì đồng đều các kỹ năng khi học ${scopeL}.`, '#c2741a')}
     ${tline('Thái độ học tập', `${soft(attLabel(R.gv))}.`)}
     ${tline('Định hướng hỗ trợ', sup?paras(sup):autoSup)}</div>`;
   /* 05 đề xuất */
   const bline = (k,t) => `<div style="display:grid;grid-template-columns:132px 1fr;gap:10px;padding:4px 0;border-bottom:1px solid #e3efe7"><div style="font-size:12px;font-weight:800;color:${G}">${k}</div><div style="font-size:12.5px;line-height:1.55;color:${INK}">${t}</div></div>`;
   const boardBody = E.board!=null && String(E.board).trim() ? `<div style="font-size:12.5px;line-height:1.6">${paras(E.board)}</div>` :
     `${bline('Căn cứ đánh giá', esc(T.why)||'—')}
-     ${bline('Đề xuất', `<b>${over?esc(over):T.nm?`${T.nm} (${T.Lv})`:esc(T.rec)}</b>${clsN?`, lớp ${clsN}`:TR.wait?'; lịch lớp sẽ được thông báo khi lớp phù hợp khai giảng':''}.${when?` Buổi học thử: ${when}.`:''}`)}
-     ${bline('Kỹ năng cần bổ trợ', T.anyAns?(T.weak.join(', ')||'Không có'):'—')}
+     ${bline('Đề xuất', `<b>${over?esc(over):T.Lv?`${T.Lv} (mục tiêu ${T.nm})`:T.nm?T.nm:esc(T.rec)}</b>${clsN?`, lớp ${clsN}`:TR.wait?'; lịch lớp sẽ được thông báo khi lớp phù hợp khai giảng':''}.${when?` Buổi học thử: ${when}.`:''}`)}
+     ${bline('Ưu tiên luyện thêm', T.anyAns?(T.weak.join(', ')||'Các kỹ năng đồng đều'):'—')}
      <div style="display:grid;grid-template-columns:132px 1fr;gap:10px;padding:5px 0"><div style="font-size:12px;font-weight:800;color:${G}">Đánh giá lại</div><div style="font-size:12.5px;line-height:1.55;color:${INK}">Sau 2–3 tuần học đầu tiên; giáo viên xác nhận sự phù hợp của lớp với phụ huynh.</div></div>`;
   const board = `<div class="avoid" style="background:#f4faf6;border-radius:12px;padding:10px 18px;margin-bottom:4px"><div style="font-size:12.5px;font-weight:800;color:${INK};padding:4px 0 6px">Đề xuất của Ban chuyên môn</div>${boardBody}</div>`;
   /* 06 lộ trình */
@@ -1658,12 +1675,17 @@ function reportPT(X, d){
   const road = roadSrc.split(/\n+/).map(l=>l.split('|').map(x=>x.trim())).map(([nm,lv2,o,ag2])=>{ const m=String(lv2||'').match(/(\d+)\s*(?:[–-]\s*(\d+))?/); return m&&nm ? [nm,+m[1],+(m[2]||m[1]),o||'',ag2] : null; }).filter(Boolean).slice(0,6).map(([nm,lo2,hi2,o,ag2])=>{ const agX = ag2==null ? null : /^[-–—]?$/.test(ag2) ? '' : /tuổi/.test(ag2) ? ag2 : `${ag2} tuổi`;
     const Lv = lo2===hi2?`Level ${lo2}`:`Level ${lo2}–${hi2}`; if (hi2<n0) return {nm,Lv,o,yr:'',ag:'',past:true};
     const y1=Math.max(lo2,n0)-n0+1, y2=hi2-n0+1; return {nm,Lv,o,yr:y1===y2?`Năm ${y1}`:`Năm ${y1}–${y2}`, ag:agX!=null?agX:a0!=null?(y1===y2?`${a0+y1-1} tuổi`:`${a0+y1-1}–${a0+y2-1} tuổi`):'', me:lo2<=n0&&n0<=hi2}; });
-  const stairs = `<div class="avoid" style="padding-top:20px"><div style="display:flex;gap:12px;align-items:flex-end;height:110px">${road.map((r,k)=>{ const h=60+k*12, bg=r.past?'#f3f4f6':r.me?'#009346':'#e8f4ec', tc=r.me?'#fff':r.past?'#9ca3af':G, t2=r.me?'#e7f6ec':r.past?'#9ca3af':'#374151';
+  const stairs = `<div class="avoid" style="padding-top:20px"><div style="display:flex;gap:12px;align-items:flex-end;height:96px">${road.map((r,k)=>{ const h=54+k*10, bg=r.past?'#f3f4f6':r.me?'#009346':'#e8f4ec', tc=r.me?'#fff':r.past?'#9ca3af':G, t2=r.me?'#e7f6ec':r.past?'#9ca3af':'#374151';
       return `<div style="flex:1;position:relative;height:${h}px;background:${bg};border-radius:8px;text-align:center;padding-top:9px">${r.me?`<div style="position:absolute;left:50%;top:-24px;transform:translateX(-50%);font-size:11px;font-weight:800;color:#c2741a;white-space:nowrap">Con bắt đầu ▾</div>`:''}<div style="font-size:12px;font-weight:800;color:${tc}">${esc(r.nm)}</div><div style="font-size:11.5px;color:${t2}">${r.Lv}</div><div style="font-size:11.5px;font-weight:700;color:${t2}">${esc(r.o)}</div></div>`; }).join('')}</div>
     <div style="display:flex;gap:12px;margin-top:5px">${road.map(r=>`<div style="flex:1;text-align:center"><div style="font-size:12px;font-weight:800;color:${r.me?G:'#374151'}">${r.past?'—':r.yr}</div><div style="font-size:11px;color:${MUT}">${esc(r.ag)}</div></div>`).join('')}</div>
     <div style="font-size:11px;color:${MUT};margin-top:6px;line-height:1.5">${esc((E.roadNote!=null && String(E.roadNote).trim()) ? E.roadNote : ROADNOTE_DEF)}</div></div>`;
   const gbox = (t,body) => `<div style="border:1px solid ${BD};border-radius:12px;overflow:hidden"><div style="background:#eef7f1;padding:8px 16px;font-size:12.5px;font-weight:800;color:${G}">${t}</div><div style="padding:8px 16px 10px">${body}</div></div>`;
-  const goals = `<div class="avoid" style="margin-top:8px;font-size:12px;color:${INK}">${gbox('Turtle Learn đồng hành cùng con', `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">${['<b>Tuần 2–3:</b> đánh giá lại sự phù hợp của lớp','<b>Định kỳ:</b> báo cáo tiến độ học tập gửi phụ huynh','<b>Cuối mỗi Level:</b> đánh giá đầu ra trước khi lên Level'].map(dot).join('')}</div>`)}</div>`;
+  const OUTD = {'YCT 1':['Chào hỏi, giới thiệu bản thân, gia đình','Nghe hiểu câu ngắn về chủ đề quen thuộc','Nhận biết khoảng 80 từ cấp YCT 1','Đủ nền tảng thi YCT 1 nếu gia đình muốn'],
+    'YCT 2':['Hỏi – đáp về sở thích, khả năng, vị trí','Nghe hiểu câu ngắn trong sinh hoạt hằng ngày','Nhận biết khoảng 150 từ cấp YCT 2','Đủ nền tảng thi YCT 2 nếu gia đình muốn'],
+    'YCT 3':['Kể về thời gian biểu, cuối tuần, thời tiết','Nghe hiểu hội thoại ngắn, trả lời thành câu','Nhận biết khoảng 300 từ cấp YCT 3','Đủ nền tảng thi YCT 3 nếu gia đình muốn'],
+    'YCT 4':['So sánh, kể trải nghiệm, nêu ý kiến đơn giản','Nghe hiểu ý chính của hội thoại dài hơn','Nhận biết khoảng 600 từ cấp YCT 4','Đủ nền tảng thi YCT 4 nếu gia đình muốn']};
+  const outsL = (E.outs&&E.outs.trim()) ? E.outs.split(/\n+/).map(x=>x.replace(/^[-•✓\s]+/,'').trim()).filter(Boolean).map(esc) : (OUTD[T.nm]||[]);
+  const goals = `<div class="avoid" style="display:grid;grid-template-columns:${outsL.length?'1.15fr 1fr':'1fr'};gap:14px;margin-top:8px;font-size:12px;color:${INK}">${outsL.length?gbox(`Năng lực đầu ra dự kiến sau ${esc(lvStart||'cấp học')}`, outsL.map(dot).join('')):''}${gbox('Turtle Learn đồng hành cùng con', ['<b>Tuần 2–3:</b> đánh giá lại sự phù hợp của lớp','<b>Định kỳ:</b> báo cáo tiến độ học tập gửi phụ huynh','<b>Cuối mỗi Level:</b> đánh giá đầu ra trước khi lên Level'].map(dot).join(''))}</div>`;
   const sig = `<div class="avoid" data-anchor="1" style="margin-top:8px"><div class="sig" style="margin-top:0;font-size:12.5px"><div><b>Quản lý chuyên môn</b><div style="font-size:10px;color:#9ca3af;font-style:italic">(Ký và ghi rõ họ tên)</div>${d.sigM?`<div class="sp" style="display:flex;align-items:center;justify-content:center"><img src="${d.sigM}" alt="" style="max-height:44px;max-width:180px"></div>`:'<div class="sp"></div>'}${esc(d.manager||'Phạm Minh Khánh Ly')}</div><div><b>Giáo viên</b><div style="font-size:10px;color:#9ca3af;font-style:italic">(Ký và ghi rõ họ tên)</div>${d.sigT?`<div class="sp" style="display:flex;align-items:center;justify-content:center"><img src="${d.sigT}" alt="" style="max-height:44px;max-width:180px"></div>`:'<div class="sp"></div>'}${esc(X.teacher||'')}</div></div>
     <div style="text-align:center;font-size:10.5px;color:${MUT};margin-top:8px">Ngày phát hành: ${vnDate(today())} · Mã xác thực: ${esc(d.code||'')}</div></div>`;
   /* trang 3 – hướng dẫn đọc */
@@ -1676,9 +1698,9 @@ function reportPT(X, d){
       isOnline(X) ? 'Test online: phần Viết được đánh giá ở buổi học đầu tiên; mức từng cấp tính trên các phần đã làm.' : 'Phần Nói: cô hỏi trực tiếp, con trả lời đúng ý bằng câu đúng cấu trúc của cấp thì được điểm.',
       `<b>Thái độ học tập</b> do giáo viên quan sát, không cộng vào kết quả xếp lớp.`].map(dot).join('')}</div>`;
   const rule = (m,t) => `<div style="display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid #f1f2f4"><div>${chip(m)}</div><div style="font-size:12px;color:${INK}">${t}</div></div>`;
-  const rules = `${rule(['Đạt','#0b7a45','#e3f4ea'],'Từ 70% số điểm của cấp. Cấp đạt (N) là cấp cao nhất đạt liên tục từ YCT 1.')}${rule(['Đạt một phần','#2f5fb0','#e1ebfb'],'40–69%. Con đã nắm một phần nội dung cấp này.')}${rule(['Chưa đạt','#9a5a12','#fbecd5'],'Dưới 40%. Con cần học nội dung cấp này từ đầu.')}`;
+  const rules = `${rule(['Vững','#0b7a45','#e3f4ea'],'Con nắm chắc nội dung cấp (từ 70% số điểm).')}${rule(['Đang phát triển','#2f5fb0','#e1ebfb'],'Cấp con bắt đầu học; con đã nắm một phần nội dung (40–69%).')}${rule(['Bắt đầu học','#b45309','#fdf1e2'],'Cấp con bắt đầu học; con sẽ được học nội dung này từ đầu.')}${rule(['Nội dung sắp tới','#6b7280','#f1f2f4'],'Các cấp con sẽ học sau, chưa dùng để đánh giá.')}`;
   const HT = {nghe:'Cho con nghe bài hát, truyện, video tiếng Trung đúng trình độ 10–15 phút mỗi ngày.',noi:'Mỗi ngày hỏi con 2–3 câu tiếng Trung quen thuộc (tên, tuổi, sở thích) và khuyến khích con trả lời thành câu.',doc:'Cùng con đọc lại bài trong sách, chỉ từng chữ khi đọc để con nhớ mặt chữ.',viet:'Cho con chép 3–5 chữ Hán đã học mỗi ngày, chú ý thứ tự nét.',dich:'Đố con nói nghĩa các câu ngắn theo hai chiều Việt – Trung.'};
-  const home = (weakR.length?weakR:T.rows.filter(r=>r.tot).sort((a,b)=>a.tot.p-b.tot.p).slice(0,2)).map(r=>HT[r.sk.id]).filter(Boolean).slice(0,3);
+  const home = (weakR.length?weakR:T.rows.filter(r=>r.sc).sort((a,b)=>a.sc.p-b.sc.p).slice(0,2)).map(r=>HT[r.sk.id]).filter(Boolean).slice(0,3);
   const CT = [['Nghe','Nghe cô đọc câu, chọn Đúng/Sai theo tranh','Con vật, số lượng','Vị trí, màu sắc – quần áo','Giờ giấc, thời tiết','So sánh, hoạt động hằng ngày'],
     ['Nói','Trả lời câu hỏi của cô','Tên, tuổi, gia đình, quốc tịch','Màu sắc yêu thích, khả năng (会)','Giờ giấc, sinh hoạt cuối tuần','So sánh, trải nghiệm (过)'],
     ['Đọc','Đọc câu, chọn từ đúng','Hỏi – đáp cơ bản, từ vựng ăn uống','Vị trí (在), thứ trong tuần','Giờ (半), nguyên nhân (因为)','So sánh (比), bổ ngữ (得)'],
@@ -1761,7 +1783,7 @@ function renderDetail(fresh){
   const R = calc(X), [rec,why] = recommend(X,R.total);
   $('recAuto').textContent = `Tự động: ${rec}${why?' — '+why:''}`; renderCls();
   const st = setOf(X); $('edBox').hidden = isSale; document.querySelector('#det .edit').style.display = isSale ? 'none' : ''; $('recAuto').style.display = isSale ? 'none' : '';
-  for (const id of ['eRes','eAtt','eNote','eBoard','eOuts','eRoad','eRoadNote','eTest']) $(id).closest('label').hidden = st.separate ? id==='eNote' : st.levels ? !['eNote','eBoard','eRoad','eRoadNote','eTest'].includes(id) : id!=='eNote';
+  for (const id of ['eRes','eAtt','eNote','eBoard','eOuts','eRoad','eRoadNote','eTest']) $(id).closest('label').hidden = st.separate ? id==='eNote' : st.levels ? !['eNote','eBoard','eRoad','eRoadNote','eTest','eOuts'].includes(id) : id!=='eNote';
   if (fresh){ const E = d.edit || {}, A = edAuto(X); lastAuto = A;
     for (const [id,k] of ED) if (document.activeElement!==$(id)) $(id).value = E[k]!=null ? E[k] : (A[k]||''); }
   setPaper(report(X, {recOver:$('recOver').value, manager:$('manager').value, edit: edRead(), T: trialUI(), code: repCode(sel, X), ...sigsOf(d)}));

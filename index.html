@@ -1890,14 +1890,22 @@ function setPaper(html){
   // đo bằng một bản sao có cùng CSS #paper
   el.id = 'paperTmp';
   const avail = PAGE_H - PAGE_TOP - PAGE_BOTTOM, pages = [[]]; let used = 0;
-  for (const g of groups){ const h = hOf(g); if ((used + h > avail || g[0].classList.contains('newpage')) && pages[pages.length-1].length){ pages.push([]); used = 0; } pages[pages.length-1].push(g); used += h; }
+  const isSig = g => g.some(n=>n.matches && (n.matches('[data-anchor]') || n.querySelector('[data-anchor]')));
+  for (const g of groups){ const h = hOf(g); const brk = g[0].classList.contains('newpage');
+    if ((used + h > avail || brk) && pages[pages.length-1].length){
+      const cur = pages[pages.length-1];
+      // chữ ký không đủ chỗ: sang đầu trang mới, không đẩy xuống cuối trang
+      if (!brk && isSig(g)) g.forEach(n=>{ const s = n.matches('[data-anchor]') ? n : n.querySelector('[data-anchor]'); if (s){ s.dataset.keep = '1'; s.style.marginTop = '0'; } });
+      pages.push([]); used = 0;
+    }
+    pages[pages.length-1].push(g); used += h; }
   wrap.remove(); el.id = 'paper';
   el.innerHTML = ''; el.classList.add('paged');
   pages.forEach((pg,i)=>{ const d = document.createElement('div'); d.className = 'a4page'+(i?' pb':''); pg.forEach(g=>g.forEach(n=>d.append(n)));
     const f = document.createElement('div'); f.className='pfoot'; f.innerHTML = `<span>${esc(ft[0]||'Turtle Learn Vietnam · Making Learning Chinese Come Alive')}</span><span>${esc(ft[1]||'')}${ft[1]?' · ':''}Trang ${i+1}/${pages.length}</span>`; d.append(f); el.append(d); });
   anchorSig(); fitPaper();
 }
-function anchorSig(){ for (const pg of document.querySelectorAll('#paper .a4page')){ const sg = pg.querySelector('[data-anchor]'); if (!sg) continue;
+function anchorSig(){ for (const pg of document.querySelectorAll('#paper .a4page')){ const sg = pg.querySelector('[data-anchor]'); if (!sg || sg.dataset.keep) continue;
   const kids = [...pg.children].filter(k=>!k.classList.contains('pfoot')); if (kids[kids.length-1]!==sg) continue;
   const pr = pg.getBoundingClientRect(); if (!pr.height) continue; const k = 1122/pr.height;
   const gap = (pr.bottom - sg.getBoundingClientRect().bottom)*k - PAGE_BOTTOM - 12; if (gap>4) sg.style.marginTop = (parseFloat(getComputedStyle(sg).marginTop)+gap)+'px'; } }
@@ -2588,7 +2596,7 @@ $('gCsv').addEventListener('click', ()=>{
 let tsDocs = {}, tsUnsub = null, tsRows = [], tsWarn = [], tsGroups = {}, tsTeach = {}, tsMonths = {};
 function watchTs(){
   if (tsUnsub) tsUnsub(); tsDocs={};
-  tsUnsub = onSnapshot(query(collection(fdb,'timesheet'), where('month','==',$('gMonth').value)), snap=>{ tsDocs={}; for (const d of snap.docs) tsDocs[d.id]=d.data(); renderMonth(); }, ()=>{});
+  tsUnsub = onSnapshot(query(collection(fdb,'timesheet'), where('month','==',$('gMonth').value)), snap=>{ tsDocs={}; for (const d of snap.docs) tsDocs[d.id]=d.data(); renderMonth(); }, err=>{ const m=$('teMsg')||$('gMsg'); if (m) m.textContent = err.code==='permission-denied' ? 'Chưa có quyền với phần chấm công quản lý sửa: chị cần dán quy tắc Firestore mới (có mục timesheet).' : 'Không tải được chấm công đã sửa ('+(err.code||'lỗi')+').'; });
   unsubs.push(()=>tsUnsub&&tsUnsub());
 }
 // chấm công của 1 cô theo từng ngày: quản lý sửa (ov) > cô tự chấm trên trang > nhập từ file
@@ -2844,7 +2852,7 @@ $('teOut').addEventListener('click', async e=>{
         if (r.date===date) await teWrite(m, date, old.map((x,i)=>i===idx?{...keep, ...r.it}:x));
         else { await teWrite(m, date, old.filter((_,i)=>i!==idx)); await teWrite(m, r.date, [...((days[r.date]||{}).items||[]), {...keep, ...r.it}]); } }
       teEdit=null; renderTe(); }
-  }catch(err){ msg.textContent='Không lưu được ('+(err.code||'lỗi')+'). Nếu báo thiếu quyền, chị kiểm tra đã dán quy tắc Firestore mới chưa.'; b.disabled=false; }
+  }catch(err){ msg.textContent = err.code==='permission-denied' ? 'Không lưu được: Firestore chưa cho phép quản lý sửa chấm công. Chị dán quy tắc Firestore mới (có mục timesheet) rồi thử lại.' : 'Không lưu được ('+(err.code||'lỗi')+').'; b.disabled=false; }
 });
 $('pTable').addEventListener('click', e=>{ const b=e.target.closest('[data-pe]'); if (!b) return; teSel=b.dataset.pe; teEdit=null; renderTe(); $('tePanel').scrollIntoView({behavior:'smooth'}); });
 

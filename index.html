@@ -2792,11 +2792,11 @@ function teForm(it, date){
     <td><input data-ef="l" value="${esc(it.l||'')}" placeholder="Bài, ghi chú" aria-label="Bài hoặc ghi chú"></td>
     <td colspan="2" style="white-space:nowrap"><button class="mini" type="button" data-esave>Lưu</button> <button class="mini" type="button" data-ecancel>Huỷ</button></td></tr>`;
 }
-function renderTe(){
+function renderTe(force){
   const box=$('teOut'); if (!box) return;
   const L=teList(); if (!teSel || !L.includes(teSel)) teSel=L[0]||'';
   $('teSel').innerHTML=L.map(m=>`<option value="${esc(m)}"${m===teSel?' selected':''}>${esc(staff[m]?.name||m)}</option>`).join('');
-  if (box.contains(document.activeElement) && teEdit) return;
+  if (!force && teEdit && document.activeElement && document.activeElement.closest && document.activeElement.closest('#teOut .tsed')) return; // đang gõ trong ô sửa thì không vẽ lại
   if (!teSel){ box.innerHTML='<p class="empty2">Chưa có giáo viên.</p>'; return; }
   const days=teacherDays(teSel), dates=Object.keys(days).sort(), mo=$('gMonth').value;
   const rows=[]; let ca=0, hrs=0;
@@ -2832,16 +2832,16 @@ function teRead(){
   const it={k, h, n: c?(classes[c]?.name||''):(v('n')||(k==='test'?'Test đầu vào':k==='other'?'Công việc khác':''))}; if (c) it.c=c; if (v('l')) it.l=v('l').slice(0,120);
   return {date, it};
 }
-$('teSel').addEventListener('change', e=>{ teSel=e.target.value; teEdit=null; renderTe(); });
+$('teSel').addEventListener('change', e=>{ teSel=e.target.value; teEdit=null; renderTe(true); });
 $('teOut').addEventListener('change', e=>{ const s=e.target.closest('[data-ef="c"]'); if (s) s.parentElement.querySelector('[data-ef="n"]').hidden=!!s.value; });
 $('teOut').addEventListener('click', async e=>{
   const b=e.target.closest('button'); if (!b) return; const msg=$('teMsg'), m=teSel, days=teacherDays(m);
   const at=v=>{ const [d,i]=v.split('|'); return {date:d, idx:+i}; };
   try{
-    if (b.matches('[data-eadd]')){ teEdit={add:true}; renderTe(); return; }
-    if (b.matches('[data-ecancel]')){ teEdit=null; renderTe(); return; }
-    if (b.matches('[data-eedit]')){ teEdit=at(b.dataset.eedit); renderTe(); return; }
-    if (b.matches('[data-eundo]')){ const d=b.dataset.eundo; if (!confirm(`Bỏ phần chị đã sửa ngày ${vnDate(d)}? Ngày này sẽ trở về như trước khi sửa.`)) return; msg.textContent='Đang lưu…'; await teWrite(m, d, null); teEdit=null; renderTe(); return; }
+    if (b.matches('[data-eadd]')){ teEdit={add:true}; renderTe(true); return; }
+    if (b.matches('[data-ecancel]')){ teEdit=null; renderTe(true); return; }
+    if (b.matches('[data-eedit]')){ teEdit=at(b.dataset.eedit); renderTe(true); return; }
+    if (b.matches('[data-eundo]')){ const d=b.dataset.eundo; if (!confirm(`Bỏ phần chị đã sửa ngày ${vnDate(d)}? Ngày này sẽ trở về như trước khi sửa.`)) return; msg.textContent='Đang lưu…'; await teWrite(m, d, null); teEdit=null; renderTe(true); return; }
     if (b.matches('[data-edel]')){ const {date,idx}=at(b.dataset.edel), x=days[date]; if (!x) return; const it=x.items[idx];
       if (!confirm(`Xoá buổi ${it.c&&classes[it.c]?classes[it.c].name:(it.n||'')} ngày ${vnDate(date)} khỏi chấm công của ${staff[m]?.name||m}?`)) return;
       msg.textContent='Đang lưu…'; await teWrite(m, date, x.items.filter((_,i)=>i!==idx)); return; }
@@ -2851,10 +2851,10 @@ $('teOut').addEventListener('click', async e=>{
       else { const {date,idx}=teEdit, old=days[date].items, keep=Object.fromEntries(['p','s','e'].filter(k=>old[idx][k]!=null).map(k=>[k,old[idx][k]]));
         if (r.date===date) await teWrite(m, date, old.map((x,i)=>i===idx?{...keep, ...r.it}:x));
         else { await teWrite(m, date, old.filter((_,i)=>i!==idx)); await teWrite(m, r.date, [...((days[r.date]||{}).items||[]), {...keep, ...r.it}]); } }
-      teEdit=null; renderTe(); }
+      teEdit=null; renderTe(true); }
   }catch(err){ msg.textContent = err.code==='permission-denied' ? 'Không lưu được: Firestore chưa cho phép quản lý sửa chấm công. Chị dán quy tắc Firestore mới (có mục timesheet) rồi thử lại.' : 'Không lưu được ('+(err.code||'lỗi')+').'; b.disabled=false; }
 });
-$('pTable').addEventListener('click', e=>{ const b=e.target.closest('[data-pe]'); if (!b) return; teSel=b.dataset.pe; teEdit=null; renderTe(); $('tePanel').scrollIntoView({behavior:'smooth'}); });
+$('pTable').addEventListener('click', e=>{ const b=e.target.closest('[data-pe]'); if (!b) return; teSel=b.dataset.pe; teEdit=null; renderTe(true); $('tePanel').scrollIntoView({behavior:'smooth'}); });
 
 new ResizeObserver(()=>{ for (const id of ['gRep','dRep']) fitBox($(id).parentElement); }).observe(document.body);
 

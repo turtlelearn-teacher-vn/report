@@ -900,6 +900,53 @@ function roadDefFor(X, over){ const R = calc(X), r0 = recommend(X,R.total), i = 
     const y1 = Math.max(lo,n0)-n0+1, y2 = hi-n0+1; return l + ' | ' + (y1===y2 ? `${a0+y1-1}` : `${a0+y1-1}–${a0+y2-1}`) + ' tuổi'; }).join('\n'); }
 function viewOf(X){ const st=setOf(X); if (!st.view) return null; const SKX=skOf(X), by=id=>SKX.find(k=>k.id===id), yg=(ageOf(X)??99)<=5;
   return st.view.map(([id,parts])=>({sk:by(id), rows:parts.map(([pid,j,l,ly])=>{ const k=by(pid); return {k, j, g:k&&k.grp[j], name:(yg&&ly)||l, on:!!(k && !k.skip && !(X.off||{})[pid] && k.grp[j])}; }).filter(r=>r.k && r.k.grp[r.j])})); }
+/* ---------- PT-YCT-ONL: kiểm tra đầu vào cho học sinh đã học, lộ trình YCT 1–4 ---------- */
+SETS.ptyct = {name:'PT-YCT-ONL · Đầu vào YCT 1–4 (đã học)', track:'YCT', lvl:'YCT 1', code:'PT-YCT-ONL', testLabel:'PT-YCT-ONL', levels:['YCT 1','YCT 2','YCT 3','YCT 4'],
+  onlineSkip:'Test online: phần Viết sẽ được đánh giá ở buổi học đầu tiên.',
+  method:['42 câu, 5 kỹ năng (Nghe, Nói, Đọc, Viết, Dịch), mỗi kỹ năng có câu hỏi ở 4 cấp YCT 1–4. Nói YCT 1 gồm 4 câu, các phần còn lại 2 câu mỗi cấp. Mỗi câu đúng 1 điểm.',
+    'Một cấp đạt khi được từ 70% số điểm của cấp đó (7/10). Cấp đạt (N) là cấp cao nhất đạt liên tục từ YCT 1.',
+    'Con bắt đầu học từ cấp liền trên N (Đạt một phần hay Chưa đạt đều học cấp đó từ đầu). Kỹ năng dưới 50% ghi vào phần cần bổ trợ.',
+    'Test online: phần Viết đánh giá ở buổi học đầu tiên; tỉ lệ từng cấp tính trên các phần đã làm.'],
+  order:['nghe','noi','doc','viet','dich'],
+  sk:{
+    nghe:{grp:[['YCT 1 · Nghe, chọn Đúng/Sai theo tranh',1,2,'tf',1,1],['YCT 2',3,4,'tf',1,3],['YCT 3',5,6,'tf',1,5],['YCT 4',7,8,'tf',1,7]],
+      hint:'Cô đọc mỗi câu 2 lần, con chọn Đúng/Sai theo tranh.', items:{1:'Tranh con mèo',2:'Tranh 3 quả táo',3:'Tranh sách trên bàn',4:'Tranh áo đỏ',5:'Tranh đồng hồ',6:'Tranh trời mưa',7:'Tranh anh cao hơn em',8:'Tranh bạn ăn cơm'}},
+    noi:{grp:[['YCT 1 · Cô hỏi, con trả lời',9,12,'tf',1,1],['YCT 2',13,14,'tf',1,5],['YCT 3',15,16,'tf',1,7],['YCT 4',17,18,'tf',1,9]],
+      hint:'1 điểm khi con trả lời đúng ý bằng câu đúng cấu trúc của cấp đó.',
+      items:{9:'你叫什么名字？',10:'你几岁？',11:'你家有几口人？',12:'你是哪国人？',13:'你喜欢什么颜色？',14:'你会游泳吗？',15:'你每天几点起床？',16:'周末你常常做什么？',17:'你和你的好朋友，谁高？',18:'你去过哪儿？'}},
+    doc:{grp:[['YCT 1 · Đọc, chọn đáp án đúng',19,20,'tf',1,1],['YCT 2',21,22,'tf',1,3],['YCT 3',23,24,'tf',1,5],['YCT 4',25,26,'tf',1,7]],
+      items:{19:'你叫什么名字？ (Đ/A: B)',20:'我喜欢吃___ (Đ/A: C 米饭)',21:'书___桌子上 (Đ/A: A 在)',22:'明天星期___ (Đ/A: A 四)',23:'八点___ (Đ/A: B 半)',24:'___我不饿 (Đ/A: C 因为)',25:'哥哥___我高 (Đ/A: B 比)',26:'跑___很快 (Đ/A: C 得)'}},
+    viet:{inPerson:true, grp:[['YCT 1 · Viết pinyin có dấu thanh',27,28,'tf',1,1],['YCT 2 · Điền chữ (在 / 会 / 想)',29,30,'tf',1,3],['YCT 3 · Sắp xếp câu',31,32,'tf',1,5],['YCT 4 · Sắp xếp câu',33,34,'tf',1,7]],
+      items:{27:'你好 → nǐ hǎo',28:'妈妈 → māma',29:'我___喝水 (想)',30:'我___说汉语 (会)',31:'我每天七点起床。',32:'我很喜欢打篮球。',33:'他跑得很快。',34:'我已经做完作业了。'}},
+    dich:{grp:[['YCT 1 · Dịch',35,36,'tf',1,1],['YCT 2',37,38,'tf',1,3],['YCT 3',39,40,'tf',1,5],['YCT 4',41,42,'tf',1,7]],
+      hint:'Câu 1–4 dịch sang tiếng Việt; câu 5–8 dịch sang tiếng Trung (chữ chưa biết được viết pinyin).',
+      items:{35:'谢谢！',36:'我是学生。',37:'我会说汉语。',38:'猫在桌子上。',39:'Bây giờ là bảy giờ.',40:'Hôm nay trời rất lạnh.',41:'Anh trai cao hơn tôi.',42:'Tôi chưa từng đi Trung Quốc.'}}
+  }};
+function stageOfYCT(nm){ for (const l of ROAD_DEF.split('\n')){ const p = l.split('|').map(x=>x.trim()), m = String(p[1]||'').match(/(\d+)\s*(?:[–-]\s*(\d+))?/); if (m && new RegExp('^'+nm+'\\+?$').test(p[2]||'')) return {lo:+m[1], hi:+(m[2]||m[1]), Lv:p[1]}; } return null; }
+function levelTable(X){ const st = setOf(X); if (!st.levels) return null; const SKX = skOf(X);
+  const rows = SKX.map(sk=>{ const on = !sk.skip && !(X.off||{})[sk.id]; return {sk, on, cells: st.levels.map((_,k)=> on && sk.grp[k] ? grpScore(X,sk.grp[k]) : null), tot: on ? skillScore(X,sk) : null}; });
+  const lv = st.levels.map((_,k)=>{ let got=0,max=0; rows.forEach(r=>{ const c=r.cells[k]; if (c){ got+=c.got; max+=c.max; } }); return {got,max,p:max?got/max:0}; });
+  let N = 0; while (N<lv.length && lv[N].max && lv[N].p>=0.7) N++;
+  const weak = rows.filter(r=>r.tot && r.tot.p<50).map(r=>r.sk.vn);
+  const anyAns = Object.keys(X.ans||{}).length>0;
+  let rec, why; const extra = {nm:'', Lv:'', lvN:null, when:''};
+  if (!anyAns){ rec='—'; why=''; }
+  else if (N>=lv.length){ const sg = stageOfYCT(st.levels[lv.length-1]); Object.assign(extra, {lvN: sg ? sg.lo : null}); rec='Lớp trên YCT 4'; why='Đạt liên tục cả 4 cấp YCT 1–4; Ban chuyên môn kiểm tra thêm để xếp lớp phù hợp.'; }
+  else { const nm = st.levels[N], sg = stageOfYCT(nm), mid = lv[N].p>=0.4;
+    Object.assign(extra, {nm, Lv: sg ? sg.Lv : '', lvN: sg ? sg.lo : null, when: `Bắt đầu học từ ${nm}`});
+    rec = `Lớp ${nm}${sg?` – ${sg.Lv}`:''}`;
+    why = `${N?`Đạt liên tục đến ${st.levels[N-1]}`:'Chưa đạt YCT 1'}; ${nm} được ${fmtN(lv[N].got)}/${fmtN(lv[N].max)} điểm (${Math.round(lv[N].p*100)}%, ${mid?'đạt một phần':'chưa đạt'}) nên con bắt đầu học từ ${nm}.`; }
+  return Object.assign({rows, lv, N, weak, rec, why, anyAns}, extra);
+}
+function levelTableHTML(X, T){ T = T || levelTable(X); const st = setOf(X), th='padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:11.5px;color:#6b7280;text-align:center', td='padding:6px 8px;border-bottom:1px solid #f1f2f4;text-align:center;font-size:12.5px';
+  const cell = c => c ? `${fmtN(c.got)}/${fmtN(c.max)}` : '<span style="color:#9ca3af">—</span>';
+  return `<table style="width:100%;border-collapse:collapse"><thead><tr><th style="${th};text-align:left">Kỹ năng</th>${st.levels.map(l=>`<th style="${th}">${l}</th>`).join('')}<th style="${th}">Tổng</th></tr></thead><tbody>
+    ${T.rows.map(r=>`<tr><td style="${td};text-align:left;font-weight:700;color:${r.sk.c}">${r.sk.vn}${r.on?'':' <span style="font-weight:400;color:#9ca3af;font-size:11px">(không tính)</span>'}</td>${r.cells.map(c=>`<td style="${td}">${cell(c)}</td>`).join('')}<td style="${td};font-weight:700${r.tot&&r.tot.p<50?';color:#b45309':''}">${r.tot?`${fmtN(r.tot.got)}/${fmtN(r.tot.max)}`:'—'}</td></tr>`).join('')}
+    <tr><td style="${td};text-align:left;font-weight:800">Tổng cấp</td>${T.lv.map((x,k)=>`<td style="${td};font-weight:800;${x.max&&x.p>=0.7?'color:#0b7a45;background:#eef7f1':''}">${x.max?`${fmtN(x.got)}/${fmtN(x.max)}`:'—'}</td>`).join('')}<td style="${td}"></td></tr>
+    <tr><td style="${td};text-align:left;font-weight:800">Mức đánh giá</td>${T.lv.map(x=>{ const m = !T.anyAns||!x.max ? null : x.p>=0.7 ? ['Đạt','#0b7a45','#e3f4ea'] : x.p>=0.4 ? ['Đạt một phần','#2f5fb0','#e1ebfb'] : ['Chưa đạt','#9a5a12','#fbecd5']; return `<td style="${td}">${m?`<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;color:${m[1]};background:${m[2]};white-space:nowrap">${m[0]}</span>`:'—'}</td>`; }).join('')}<td style="${td}"></td></tr></tbody></table>
+    <div style="margin-top:8px;font-size:12.5px;line-height:1.7"><b>Cấp đạt (N):</b> ${T.anyAns?(T.N?st.levels[T.N-1]:'Chưa đạt YCT 1'):'—'} &nbsp;·&nbsp; <b>Xếp lớp:</b> ${esc(T.rec)}<br><b>Kỹ năng cần bổ trợ:</b> ${T.anyAns?(T.weak.join(', ')||'Không có'):'—'}</div>
+    <div style="margin-top:4px;font-size:11px;color:#6b7280">Mức đánh giá mỗi cấp: <b>Đạt</b> từ 70% · <b>Đạt một phần</b> 40–69% · <b>Chưa đạt</b> dưới 40%. Con bắt đầu học từ cấp liền trên cấp đạt. Kỹ năng dưới 50% cần bổ trợ.</div>`;
+}
 const DEFSET = 'apt3'; SETS.apt1.code = 'A01'; SETS.apt2.code = 'B02';
 const isOnline = X => /online/i.test((X && X.mode) || '');
 const modeVN = X => isOnline(X) ? 'Online' : 'Trực tiếp';
@@ -914,7 +961,7 @@ const normOf = (X, t) => { const a = ageOf(X); const y = a!=null && a<=5; if (t=
   return t>=hi ? ['c4','Trên mốc tham chiếu',2] : t>=lo ? ['c3','Đạt mốc tham chiếu',1] : ['c2','Cần đồng hành thêm',0]; };
 function compScores(X){ const st=setOf(X), SKX=skOf(X); return (st.comps||[]).map(c=>{ let got=0,max=0; for (const [id,j] of c.parts){ const sk=SKX.find(k=>k.id===id); if(!sk||sk.skip||(X.off||{})[id]||!sk.grp[j]) continue; const x=grpScore(X,sk.grp[j]); got+=x.got; max+=x.max; } return Object.assign({}, c, {got,max,p:max?Math.round(got/max*100):null}); }); }
 const setOf = X => SETS[X && X.set] || SETS.old36;
-const skOf = X => { const st=setOf(X); return st.order.map(id=>Object.assign({id}, SKB[id], st.sk[id], st.sk[id].inPerson && isOnline(X) ? {skip:'Test online: phần Viết sẽ được đánh giá vào buổi học đầu tiên trên lớp.'} : {})); };
+const skOf = X => { const st=setOf(X); return st.order.map(id=>Object.assign({id}, SKB[id], st.sk[id], st.sk[id].inPerson && isOnline(X) ? {skip: st.onlineSkip || 'Test online: phần Viết sẽ được đánh giá vào buổi học đầu tiên trên lớp.'} : {})); };
 const fmtN = x => (Math.round(x*100)/100).toString().replace('.',',');
 const SK = skOf({set:'old36'});
 const LV = {YCT:['Chưa học (tiền YCT 1)','YCT 1','YCT 2','YCT 3','YCT 4+'],HSK:['Chưa học (HSK 1 từ đầu)','HSK 1','HSK 2','HSK 3','HSK 4','HSK 5']};
@@ -1015,6 +1062,7 @@ function recRoadmap(X, test, gv){
 }
 function recommend(X, total){
   const st = setOf(X);
+  if (st.levels){ const T = levelTable(X), r = [T.rec, T.why]; r.info = {lv: T.lvN ? `Level ${T.lvN}` : ''}; return r; }
   if (st.rec){ if (total==null) return ['—',''];
     if (st.separate) return recRoadmap(X, total, calc(X).gv);
     const r = st.rec.find(([t])=>total>=t) || st.rec[st.rec.length-1]; return [r[1], r[2]]; }
@@ -1049,6 +1097,7 @@ function renderSheet(){
         }).join('')+'</div>').join('')}
     </div>`;
   }).join('');
+  if (setOf(S).levels) $('skills').insertAdjacentHTML('beforeend', `<div class="panel" id="sec-lv" style="--c:var(--g)"><div class="ph"><span class="ic" style="background:var(--g)">级</span><div><h2>Bảng điểm theo kỹ năng và cấp độ</h2><small>Tự tính · dùng để xếp lớp</small></div></div>${levelTableHTML(S)}</div>`);
   renderProg();
   const [t, list] = CR[S.track];
   $('critTitle').textContent = `Đánh giá của giáo viên · ${t}`; { const sm=$('critTitle').parentElement.querySelector('small'); if (sm) sm.textContent = setOf(S).separate ? 'Không cộng vào điểm · dùng để điều chỉnh phương pháp dạy' : 'Chiếm 20% điểm tổng hợp'; }
@@ -1066,7 +1115,7 @@ function fillInputs(){ for (const k of ['name','age','date','mode','track','teac
 function sheetAll(){ renderSheet(); keep(); }
 
 for (const k of ['name','age','date','mode','teacher','note','support']) $(k).addEventListener('input', e=>{ S[k]=e.target.value; keep(); });
-$('mode').addEventListener('change', ()=>{ if (setOf(S).apt) sheetAll(); });
+$('mode').addEventListener('change', ()=>{ if (setOf(S).apt || setOf(S).levels) sheetAll(); });
 $('track').addEventListener('change', e=>{ S.track=e.target.value; S.lvl=LV[S.track][1]; sheetAll(); });
 $('lvl').addEventListener('change', e=>{ S.lvl=e.target.value; keep(); });
 $('set').addEventListener('change', e=>{ const k=e.target.value, st=SETS[k]; if(!st) return;
@@ -1531,8 +1580,133 @@ function reportV2(X, d){
   ${guide}
   <div class="foot"><span>Turtle Learn Vietnam · Making Learning Chinese Come Alive</span><span>Confidential · Dành riêng cho phụ huynh học sinh</span></div>`;
 }
+function reportPT(X, d){
+  const st = setOf(X), R = calc(X), T = levelTable(X), over = (d.recOver||'').trim(), E = d.edit||{}, TR = d.T || {};
+  const G = '#00733a', MUT = '#6b7280', LINE = '#e5e7eb', INK = '#1f2937', BD = '#cfe6d7';
+  const soft = l => l==='Cần cố gắng' ? 'Cần khích lệ thêm' : l;
+  const paras = t => String(t||'').split(/\n+/).map(x=>x.trim()).filter(Boolean).map(x=>`<p style="margin:0 0 5px">${esc(x)}</p>`).join('');
+  const H = (n,t,en) => `<div class="avoid" style="display:flex;align-items:baseline;gap:10px;margin:15px 0 8px"><span style="font-size:12px;font-weight:800;color:#fff;background:#009346;border-radius:5px;padding:2px 7px">${n}</span><span style="font-size:16px;font-weight:800;color:${INK}">${t}</span>${en?`<span style="font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:#9ca3af">${en}</span>`:''}</div>`;
+  const lab = t => `<div style="font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:${MUT}">${t}</div>`;
+  const dot = t => `<div style="display:flex;gap:8px;margin:2px 0"><span style="color:#009346;font-weight:800">✓</span><span>${t}</span></div>`;
+  const RT = x => !T.anyAns||!x.max ? null : x.p>=0.7 ? ['Đạt','#0b7a45','#e3f4ea'] : x.p>=0.4 ? ['Đạt một phần','#2f5fb0','#e1ebfb'] : ['Chưa đạt','#9a5a12','#fbecd5'];
+  const chip = m => m ? `<span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;color:${m[1]};background:${m[2]};white-space:nowrap">${m[0]}</span>` : '<span style="color:#9ca3af">—</span>';
+  const when = TR.on && TR.date ? (()=>{ const [y,m,dd]=TR.date.split('-').map(Number); return `${WDT[new Date(y,m-1,dd).getDay()]}, ${String(dd).padStart(2,'0')}/${String(m).padStart(2,'0')}/${y}${TR.time?` · ${esc(TR.time)}`:''}`; })() : '';
+  const recTxt = over || T.rec, L0 = over ? lvOf(over) : null, n0 = L0 ? L0.n : (T.lvN || 4), a0 = ageOf(X);
+  const pct = R.pts ? Math.round(R.pts.got/R.pts.max*100) : null;
+  /* đầu trang + thông tin */
+  const hdr = `<div class="hdr"><div style="display:flex;align-items:center;gap:10px"><img src="${LOGO}" alt=""><span style="font-size:26px;font-weight:700;color:#009346;white-space:nowrap">Turtle Learn</span></div><div class="ttl"><h1 style="font-size:23px;white-space:nowrap;letter-spacing:.4px">YCT PLACEMENT TEST</h1><div style="font-size:12px;letter-spacing:.2px;color:#4b5563">Kết quả kiểm tra đầu vào · Lộ trình YCT</div>${d.code?`<div style="margin-top:4px;font-size:11px;color:${MUT};letter-spacing:0">Mã báo cáo: <b style="color:${INK}">${esc(d.code)}</b>${X.date?` · Hiệu lực đến: <b style="color:${INK}">${validTo(X.date)}</b>`:''}</div>`:''}</div></div>`;
+  const cell = (k,en,v2,last) => `<div style="padding:6px 16px;${last?'':`border-right:1px solid ${BD};`}"><div style="font-size:10.5px;letter-spacing:.5px;color:${MUT};white-space:nowrap"><span style="text-transform:uppercase;font-weight:700">${k}</span> <span style="color:#9ca3af;font-style:italic">· ${en}</span></div><div style="font-size:${String(v2).length>24?12.5:14.5}px;font-weight:800;color:${INK};margin-top:2px;line-height:1.3">${v2}</div></div>`;
+  const info = `<div style="font-family:'Nunito','Be Vietnam Pro',sans-serif;margin-top:12px;border:1px solid ${BD};border-radius:12px;overflow:hidden"><div style="display:flex;align-items:center;justify-content:space-between;background:#009346;padding:8px 20px"><div style="font-size:11px;letter-spacing:.8px;color:#d9f2e3"><span style="text-transform:uppercase;font-weight:700">Thông tin học viên</span><span style="font-style:italic;opacity:.85"> · Student information</span></div><div style="font-size:24px;font-weight:900;color:#fff;line-height:1.2">${esc(X.name)||'—'}</div></div>
+    <div style="display:grid;grid-template-columns:0.8fr 1.25fr 1fr;padding:2px 4px">${cell('Tuổi','Age', esc(X.age)?`${esc(X.age)}${/tuổi|\d{4}/.test(X.age)?'':' tuổi'}`:'—')}${cell('Trình độ hiện tại','Current level','Đã học tiếng Trung')}${cell('Bài đánh giá','Test form',esc((E.test!=null && String(E.test).trim()) ? E.test : testDef(X)),1)}</div>
+    <div style="display:grid;grid-template-columns:0.8fr 1.25fr 1fr;padding:2px 4px;border-top:1px solid ${BD}">${cell('Ngày đánh giá','Test date',esc(vnDate(X.date))||'—')}${cell('Hình thức','Mode',modeVN(X))}${cell('Giáo viên','Assessor',esc(X.teacher)||'—',1)}</div></div>`;
+  const ring = (()=>{ const R0=46, Cc=2*Math.PI*R0, gap=6, seg=(Cc-4*gap)/4;
+    const arcs = st.levels.map((_,k)=>{ const m = RT(T.lv[k]), col = !m ? '#dcefe3' : k<T.N ? '#009346' : m[0]==='Đạt một phần' ? '#7cc49a' : '#dcefe3';
+      return `<circle cx="60" cy="60" r="${R0}" fill="none" stroke="${col}" stroke-width="10" stroke-dasharray="${seg.toFixed(1)} ${(Cc-seg).toFixed(1)}" stroke-dashoffset="${(-k*(seg+gap)).toFixed(1)}"/>`; }).join('');
+    const big = !T.anyAns ? '—' : T.N ? st.levels[T.N-1] : 'Tiền YCT';
+    return `<div style="position:relative;width:108px;height:108px;flex:0 0 108px"><svg width="108" height="108" viewBox="0 0 120 120" style="display:block;transform:rotate(-90deg)">${arcs}</svg><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><div style="font-size:10px;color:${MUT};letter-spacing:.5px">CẤP ĐẠT</div><div style="font-size:${big.length>6?15:18}px;font-weight:800;line-height:1.15;color:${G}">${big}</div></div></div>`; })();
+  const col = (k,big,sub,c) => `<div style="flex:1;min-width:0;padding:0 20px;border-left:1px solid #cfe9d8">${lab(k)}<div style="font-size:21px;font-weight:800;color:${c};margin:3px 0 2px;line-height:1.2">${big}</div><div style="font-size:12px;color:#4b5563;line-height:1.5">${sub}</div></div>`;
+  const clsN = TR.cn ? esc(TR.cn) : '';
+  const recMain = over ? esc(over) : T.nm ? `${T.nm} · ${T.Lv}` : esc(T.rec);
+  const hero = `<div style="margin-top:10px;background:#f4faf6;border-radius:12px;padding:8px 8px 8px 20px;display:flex;align-items:center">
+    <div style="padding-right:18px">${ring}</div>
+    ${col('Mức đánh giá · Level rating', !T.anyAns?'—':T.N>=st.levels.length?'Vững YCT 1–4':T.N?`Vững ${st.levels[T.N-1]}`:'Cần củng cố YCT 1', !T.anyAns?'':T.N>=st.levels.length?'Đạt cả 4 cấp YCT':`${st.levels[Math.min(T.N,3)]}: ${(RT(T.lv[Math.min(T.N,3)])||['—'])[0].toLowerCase()}`, T.N?'#0b7a45':'#c2741a')}
+    ${col('Đề xuất xếp lớp', recMain, [over?'':T.when, clsN?`Lớp ${clsN}`:TR.wait?'Đang sắp xếp lớp':'', when?`Học thử: ${when}`:''].filter(Boolean).join('<br>'), G)}
+  </div>`;
+  /* 01 kết quả theo cấp YCT */
+  const lvCards = `<div class="avoid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">${st.levels.map((l,k)=>{ const x=T.lv[k], m=RT(x), p=x.max?Math.round(x.p*100):null, me=T.anyAns&&k===Math.min(T.N,3)&&T.N<4;
+      return `<div style="border:1px solid ${me?'#009346':BD};border-radius:12px;padding:10px 12px;${me?'background:#f4faf6':''}"><div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:14px;font-weight:800;color:${INK}">${l}</div><div style="font-size:12.5px;font-weight:700;color:${MUT}">${x.max?`${fmtN(x.got)}/${fmtN(x.max)}`:'—'}</div></div>
+        <div style="height:8px;background:#eef1ef;border-radius:4px;overflow:hidden;margin:8px 0 8px;position:relative"><div style="height:8px;width:${p||0}%;background:${m?m[1]:'#cbd5e1'};border-radius:4px"></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center">${chip(m)}<span style="font-size:11.5px;color:${MUT}">${p!=null?p+'%':''}</span></div></div>`; }).join('')}</div>
+    <div style="font-size:11.5px;color:${MUT};line-height:1.5;margin-top:6px">Mỗi cấp gồm câu hỏi ở cả ${T.rows.filter(r=>r.on).length} kỹ năng. <b>Đạt</b> từ 70% · <b>Đạt một phần</b> 40–69% · <b>Chưa đạt</b> dưới 40%. Ô viền xanh là cấp con được đề xuất học.</div>`;
+  /* 02 kết quả theo kỹ năng */
+  const GS = ['#00733a','#009346','#3aa86b','#6cc08f','#8fd0aa'];
+  const skl = `<div class="avoid">${T.rows.map((r,si)=>{ const p=r.tot?r.tot.p:null;
+      return `<div style="display:grid;grid-template-columns:118px 1fr 40px 58px;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid #f1f2f4"><div style="font-size:13.5px;font-weight:700;white-space:nowrap;color:${INK}">${r.sk.vn} <span style="font-family:'Noto Sans SC';font-weight:500;color:${MUT};font-size:12px">${r.sk.zh}</span></div>
+        ${p!=null?`<div style="height:10px;background:#eef1ef;border-radius:5px;overflow:hidden"><div style="height:10px;width:${p}%;background:${p<50?'#e0a458':GS[si]};border-radius:5px"></div></div>`:`<div style="font-size:11.5px;color:${MUT};font-style:italic">${r.sk.skip?'Bài test online không có phần này':'Chưa đánh giá'}</div>`}
+        <div style="text-align:right;font-size:12px;color:${MUT}">${p!=null?p+'%':''}</div><div style="text-align:right;font-size:13.5px;font-weight:700">${p!=null?`${fmtN(r.tot.got)}/${fmtN(r.tot.max)}`:'—'}</div></div>`; }).join('')}
+    <div style="display:flex;justify-content:space-between;padding-top:8px;font-size:12.5px"><span><b>Kỹ năng cần bổ trợ</b> (dưới 50%): ${T.anyAns?(T.weak.join(', ')||'không có'):'—'}</span><span style="font-weight:800;color:${G}">${R.pts?`Tổng ${fmtN(R.pts.got)}/${fmtN(R.pts.max)}`:''}</span></div></div>`;
+  /* 03 bảng điểm chi tiết */
+  const th='padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:11px;color:#6b7280;text-align:center;text-transform:uppercase;letter-spacing:.5px', td='padding:6px 8px;border-bottom:1px solid #f1f2f4;text-align:center;font-size:12.5px';
+  const matrix = `<div class="avoid"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="${th};text-align:left">Kỹ năng</th>${st.levels.map(l=>`<th style="${th}">${l}</th>`).join('')}<th style="${th}">Tổng</th><th style="${th}">Tỉ lệ</th></tr></thead><tbody>
+    ${T.rows.map(r=>`<tr><td style="${td};text-align:left;font-weight:700">${r.sk.vn} <span style="font-family:'Noto Sans SC';font-weight:500;color:${MUT};font-size:11.5px">${r.sk.zh}</span></td>${r.cells.map(c=>`<td style="${td}">${c?`${fmtN(c.got)}/${fmtN(c.max)}`:'<span style="color:#9ca3af">—</span>'}</td>`).join('')}<td style="${td};font-weight:700">${r.tot?`${fmtN(r.tot.got)}/${fmtN(r.tot.max)}`:'—'}</td><td style="${td};width:130px">${r.tot?`<div style="display:flex;align-items:center;gap:6px"><div style="flex:1;height:8px;background:#eef1ef;border-radius:4px;overflow:hidden"><div style="height:8px;width:${r.tot.p}%;background:${r.tot.p<50?'#e0a458':'#009346'}"></div></div><span style="font-size:11px;color:${MUT};width:30px;text-align:right">${r.tot.p}%</span></div>`:`<span style="font-size:10.5px;color:${MUT};font-style:italic">${r.sk.skip?'Đánh giá ở buổi học đầu':'—'}</span>`}</td></tr>`).join('')}
+    <tr><td style="${td};text-align:left;font-weight:800">Tổng cấp</td>${T.lv.map(x=>`<td style="${td};font-weight:800">${x.max?`${fmtN(x.got)}/${fmtN(x.max)}`:'—'}</td>`).join('')}<td style="${td};font-weight:800;color:${G}">${R.pts?`${fmtN(R.pts.got)}/${fmtN(R.pts.max)}`:'—'}</td><td style="${td}"></td></tr>
+    <tr><td style="${td};text-align:left;font-weight:800;border-bottom:0">Mức đánh giá</td>${T.lv.map(x=>`<td style="${td};border-bottom:0">${chip(RT(x))}</td>`).join('')}<td style="${td};border-bottom:0"></td><td style="${td};border-bottom:0"></td></tr></tbody></table>
+    <div style="font-size:12.5px;margin-top:8px"><b>Kỹ năng cần bổ trợ</b> (dưới 50%): ${T.anyAns?(T.weak.join(', ')||'không có'):'—'}</div></div>`;
+  /* 04 nhận xét giáo viên */
+  const obs = E.note!=null ? E.note : X.note, sup = X.support;
+  const strong = T.rows.filter(r=>r.tot && r.tot.p>=70).sort((a,b)=>b.tot.p-a.tot.p).slice(0,2);
+  const weakR = T.rows.filter(r=>r.tot && r.tot.p<50);
+  const tline = (k,t,c) => `<div style="display:grid;grid-template-columns:150px 1fr;gap:10px;padding:3px 0"><div style="font-size:12px;font-weight:800;color:${c||G}">${k}</div><div style="font-size:12.5px;line-height:1.55;color:${INK}">${t}</div></div>`;
+  const nextNm = T.nm || 'cấp tiếp theo';
+  const autoSup = weakR.length ? `Trên lớp, giáo viên tăng cường luyện ${weakR.map(r=>r.sk.vn.toLowerCase()).join(', ')} qua các hoạt động thực hành ở nội dung ${esc(nextNm)}.` : `Giáo viên củng cố đồng đều các kỹ năng và bổ sung hoạt động mở rộng ở nội dung ${esc(nextNm)}.`;
+  const teacher = `<div class="avoid" style="border-left:3px solid #009346;padding:2px 0 2px 16px;margin-bottom:12px">
+    ${obs?tline('Ghi nhận thực tế', paras(obs)):''}
+    ${tline('Điểm mạnh', strong.length?strong.map(r=>`${r.sk.vn} (${r.tot.p}%)`).join(', ')+'.':'Con hoàn thành bài kiểm tra với sự hỗ trợ của giáo viên.')}
+    ${tline('Cần cải thiện', weakR.length?weakR.map(r=>`${r.sk.vn} (${r.tot.p}%)`).join(', ')+'.':'Chưa ghi nhận kỹ năng dưới 50%.', '#c2741a')}
+    ${tline('Thái độ học tập', `${soft(attLabel(R.gv))}.`)}
+    ${tline('Định hướng hỗ trợ', sup?paras(sup):autoSup)}</div>`;
+  /* 05 đề xuất */
+  const bline = (k,t) => `<div style="display:grid;grid-template-columns:132px 1fr;gap:10px;padding:4px 0;border-bottom:1px solid #e3efe7"><div style="font-size:12px;font-weight:800;color:${G}">${k}</div><div style="font-size:12.5px;line-height:1.55;color:${INK}">${t}</div></div>`;
+  const boardBody = E.board!=null && String(E.board).trim() ? `<div style="font-size:12.5px;line-height:1.6">${paras(E.board)}</div>` :
+    `${bline('Căn cứ đánh giá', esc(T.why)||'—')}
+     ${bline('Đề xuất', `<b>${over?esc(over):T.nm?`${T.nm} (${T.Lv})`:esc(T.rec)}</b>${clsN?`, lớp ${clsN}`:TR.wait?'; lịch lớp sẽ được thông báo khi lớp phù hợp khai giảng':''}.${when?` Buổi học thử: ${when}.`:''}`)}
+     ${bline('Kỹ năng cần bổ trợ', T.anyAns?(T.weak.join(', ')||'Không có'):'—')}
+     <div style="display:grid;grid-template-columns:132px 1fr;gap:10px;padding:5px 0"><div style="font-size:12px;font-weight:800;color:${G}">Đánh giá lại</div><div style="font-size:12.5px;line-height:1.55;color:${INK}">Sau 2–3 tuần học đầu tiên; giáo viên xác nhận sự phù hợp của lớp với phụ huynh.</div></div>`;
+  const board = `<div class="avoid" style="background:#f4faf6;border-radius:12px;padding:10px 18px;margin-bottom:4px"><div style="font-size:12.5px;font-weight:800;color:${INK};padding:4px 0 6px">Đề xuất của Ban chuyên môn</div>${boardBody}</div>`;
+  /* 06 lộ trình */
+  const roadSrc = (E.road!=null && String(E.road).trim()) ? String(E.road) : ROAD_DEF;
+  const road = roadSrc.split(/\n+/).map(l=>l.split('|').map(x=>x.trim())).map(([nm,lv2,o,ag2])=>{ const m=String(lv2||'').match(/(\d+)\s*(?:[–-]\s*(\d+))?/); return m&&nm ? [nm,+m[1],+(m[2]||m[1]),o||'',ag2] : null; }).filter(Boolean).slice(0,6).map(([nm,lo2,hi2,o,ag2])=>{ const agX = ag2==null ? null : /^[-–—]?$/.test(ag2) ? '' : /tuổi/.test(ag2) ? ag2 : `${ag2} tuổi`;
+    const Lv = lo2===hi2?`Level ${lo2}`:`Level ${lo2}–${hi2}`; if (hi2<n0) return {nm,Lv,o,yr:'',ag:'',past:true};
+    const y1=Math.max(lo2,n0)-n0+1, y2=hi2-n0+1; return {nm,Lv,o,yr:y1===y2?`Năm ${y1}`:`Năm ${y1}–${y2}`, ag:agX!=null?agX:a0!=null?(y1===y2?`${a0+y1-1} tuổi`:`${a0+y1-1}–${a0+y2-1} tuổi`):'', me:lo2<=n0&&n0<=hi2}; });
+  const stairs = `<div class="avoid" style="padding-top:20px"><div style="display:flex;gap:12px;align-items:flex-end;height:110px">${road.map((r,k)=>{ const h=60+k*12, bg=r.past?'#f3f4f6':r.me?'#009346':'#e8f4ec', tc=r.me?'#fff':r.past?'#9ca3af':G, t2=r.me?'#e7f6ec':r.past?'#9ca3af':'#374151';
+      return `<div style="flex:1;position:relative;height:${h}px;background:${bg};border-radius:8px;text-align:center;padding-top:9px">${r.me?`<div style="position:absolute;left:50%;top:-24px;transform:translateX(-50%);font-size:11px;font-weight:800;color:#c2741a;white-space:nowrap">Con bắt đầu ▾</div>`:''}<div style="font-size:12px;font-weight:800;color:${tc}">${esc(r.nm)}</div><div style="font-size:11.5px;color:${t2}">${r.Lv}</div><div style="font-size:11.5px;font-weight:700;color:${t2}">${esc(r.o)}</div></div>`; }).join('')}</div>
+    <div style="display:flex;gap:12px;margin-top:5px">${road.map(r=>`<div style="flex:1;text-align:center"><div style="font-size:12px;font-weight:800;color:${r.me?G:'#374151'}">${r.past?'—':r.yr}</div><div style="font-size:11px;color:${MUT}">${esc(r.ag)}</div></div>`).join('')}</div>
+    <div style="font-size:11px;color:${MUT};margin-top:6px;line-height:1.5">${esc((E.roadNote!=null && String(E.roadNote).trim()) ? E.roadNote : ROADNOTE_DEF)}</div></div>`;
+  const gbox = (t,body) => `<div style="border:1px solid ${BD};border-radius:12px;overflow:hidden"><div style="background:#eef7f1;padding:8px 16px;font-size:12.5px;font-weight:800;color:${G}">${t}</div><div style="padding:8px 16px 10px">${body}</div></div>`;
+  const goals = `<div class="avoid" style="margin-top:8px;font-size:12px;color:${INK}">${gbox('Turtle Learn đồng hành cùng con', `<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">${['<b>Tuần 2–3:</b> đánh giá lại sự phù hợp của lớp','<b>Định kỳ:</b> báo cáo tiến độ học tập gửi phụ huynh','<b>Cuối mỗi Level:</b> đánh giá đầu ra trước khi lên Level'].map(dot).join('')}</div>`)}</div>`;
+  const sig = `<div class="avoid" data-anchor="1" style="margin-top:8px"><div class="sig" style="margin-top:0;font-size:12.5px"><div><b>Quản lý chuyên môn</b><div style="font-size:10px;color:#9ca3af;font-style:italic">(Ký và ghi rõ họ tên)</div>${d.sigM?`<div class="sp" style="display:flex;align-items:center;justify-content:center"><img src="${d.sigM}" alt="" style="max-height:44px;max-width:180px"></div>`:'<div class="sp"></div>'}${esc(d.manager||'Phạm Minh Khánh Ly')}</div><div><b>Giáo viên</b><div style="font-size:10px;color:#9ca3af;font-style:italic">(Ký và ghi rõ họ tên)</div>${d.sigT?`<div class="sp" style="display:flex;align-items:center;justify-content:center"><img src="${d.sigT}" alt="" style="max-height:44px;max-width:180px"></div>`:'<div class="sp"></div>'}${esc(X.teacher||'')}</div></div>
+    <div style="text-align:center;font-size:10.5px;color:${MUT};margin-top:8px">Ngày phát hành: ${vnDate(today())} · Mã xác thực: ${esc(d.code||'')}</div></div>`;
+  /* trang 3 – hướng dẫn đọc */
+  const gH = (n,t) => `<div style="font-size:13.5px;font-weight:800;color:${G};margin:16px 0 7px">${n}. ${t}</div>`;
+  const steps = [['Nghe & Đọc','Làm trên phiếu'],[isOnline(X)?'Dịch':'Viết & Dịch','Làm trên phiếu'],['Nói','Trả lời câu hỏi của cô'],['Tổng hợp & xếp lớp','Theo 4 cấp YCT']];
+  const flow = `<div style="position:relative"><div style="position:absolute;left:12.5%;right:12.5%;top:13px;height:2px;background:#cfe9d8"></div><div style="display:flex">${steps.map(([t,s2],k)=>`<div style="flex:1;text-align:center;position:relative"><div style="width:26px;height:26px;margin:0 auto;border-radius:50%;background:#009346;color:#fff;font-weight:800;font-size:12.5px;display:flex;align-items:center;justify-content:center">${k+1}</div><div style="font-size:12.5px;font-weight:800;margin-top:5px">${t}</div><div style="font-size:11px;color:${MUT}">${s2}</div></div>`).join('')}</div></div>`;
+  const nq = T.rows.filter(r=>r.on).reduce((a,r)=>a+r.sk.grp.reduce((b,g)=>b+g[2]-g[1]+1,0),0);
+  const method = `<div style="font-size:12px;line-height:1.6;color:${INK}">${[
+      `Bài kiểm tra gồm <b>${nq} câu</b> thuộc ${T.rows.filter(r=>r.on).length} kỹ năng; mỗi kỹ năng có câu hỏi ở cả 4 cấp YCT 1–4. Mỗi câu đúng được 1 điểm.`,
+      isOnline(X) ? 'Test online: phần Viết được đánh giá ở buổi học đầu tiên; mức từng cấp tính trên các phần đã làm.' : 'Phần Nói: cô hỏi trực tiếp, con trả lời đúng ý bằng câu đúng cấu trúc của cấp thì được điểm.',
+      `<b>Thái độ học tập</b> do giáo viên quan sát, không cộng vào kết quả xếp lớp.`].map(dot).join('')}</div>`;
+  const rule = (m,t) => `<div style="display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid #f1f2f4"><div>${chip(m)}</div><div style="font-size:12px;color:${INK}">${t}</div></div>`;
+  const rules = `${rule(['Đạt','#0b7a45','#e3f4ea'],'Từ 70% số điểm của cấp. Cấp đạt (N) là cấp cao nhất đạt liên tục từ YCT 1.')}${rule(['Đạt một phần','#2f5fb0','#e1ebfb'],'40–69%. Con đã nắm một phần nội dung cấp này.')}${rule(['Chưa đạt','#9a5a12','#fbecd5'],'Dưới 40%. Con cần học nội dung cấp này từ đầu.')}`;
+  const HT = {nghe:'Cho con nghe bài hát, truyện, video tiếng Trung đúng trình độ 10–15 phút mỗi ngày.',noi:'Mỗi ngày hỏi con 2–3 câu tiếng Trung quen thuộc (tên, tuổi, sở thích) và khuyến khích con trả lời thành câu.',doc:'Cùng con đọc lại bài trong sách, chỉ từng chữ khi đọc để con nhớ mặt chữ.',viet:'Cho con chép 3–5 chữ Hán đã học mỗi ngày, chú ý thứ tự nét.',dich:'Đố con nói nghĩa các câu ngắn theo hai chiều Việt – Trung.'};
+  const home = (weakR.length?weakR:T.rows.filter(r=>r.tot).sort((a,b)=>a.tot.p-b.tot.p).slice(0,2)).map(r=>HT[r.sk.id]).filter(Boolean).slice(0,3);
+  const CT = [['Nghe','Nghe cô đọc câu, chọn Đúng/Sai theo tranh','Con vật, số lượng','Vị trí, màu sắc – quần áo','Giờ giấc, thời tiết','So sánh, hoạt động hằng ngày'],
+    ['Nói','Trả lời câu hỏi của cô','Tên, tuổi, gia đình, quốc tịch','Màu sắc yêu thích, khả năng (会)','Giờ giấc, sinh hoạt cuối tuần','So sánh, trải nghiệm (过)'],
+    ['Đọc','Đọc câu, chọn từ đúng','Hỏi – đáp cơ bản, từ vựng ăn uống','Vị trí (在), thứ trong tuần','Giờ (半), nguyên nhân (因为)','So sánh (比), bổ ngữ (得)'],
+    ['Viết','Viết pinyin, điền chữ, sắp xếp câu','Pinyin có dấu thanh','Điền chữ 在 / 会 / 想','Sắp xếp câu: thời gian, sở thích','Sắp xếp câu: 得, 已经…了'],
+    ['Dịch','Dịch câu Trung ↔ Việt','Câu chào, giới thiệu (Trung → Việt)','Khả năng, vị trí (Trung → Việt)','Giờ, thời tiết (Việt → Trung)','So sánh, trải nghiệm (Việt → Trung)']];
+  const cth='padding:5px 6px;border-bottom:1px solid #e5e7eb;font-size:10.5px;color:#6b7280;text-align:left;text-transform:uppercase;letter-spacing:.4px', ctd='padding:5px 6px;border-bottom:1px solid #f1f2f4;font-size:11px;line-height:1.4;vertical-align:top;color:'+INK;
+  const contentT = `<table style="width:100%;border-collapse:collapse"><thead><tr><th style="${cth}">Kỹ năng</th>${st.levels.map(l=>`<th style="${cth}">${l}</th>`).join('')}</tr></thead><tbody>${CT.map(([k,how,...lv])=>{ const off = k==='Viết' && isOnline(X);
+      return `<tr><td style="${ctd};width:118px"><b>${k}</b><div style="font-size:10px;color:${MUT};margin-top:1px">${off?'Test online: đánh giá ở buổi học đầu tiên':how}</div></td>${lv.map(x=>`<td style="${ctd}${off?';color:#9ca3af':''}">${x}</td>`).join('')}</tr>`; }).join('')}</tbody></table>`;
+  const guide = `<div class="newpage"><div style="border-bottom:2px solid #009346;padding-bottom:8px;margin-bottom:2px;display:flex;justify-content:space-between;align-items:flex-end"><div><div style="font-size:19px;font-weight:800;color:${G}">Hướng dẫn đọc báo cáo</div><div style="font-size:10.5px;letter-spacing:1.5px;color:${MUT};margin-top:2px">HOW TO READ THIS REPORT</div></div><img src="${LOGO}" alt="" style="height:32px"></div></div>
+    <div class="avoid">${gH(1,'Quy trình kiểm tra')}${flow}</div>
+    <div class="avoid">${gH(2,'Nội dung kiểm tra')}${contentT}</div>
+    <div class="avoid">${gH(3,'Cách tính điểm')}${method}</div>
+    <div class="avoid">${gH(4,'Mức đánh giá theo khung YCT')}${rules}</div>
+    ${home.length?`<div class="avoid">${gH(5,'Gợi ý đồng hành cùng con tại nhà')}<div style="font-size:12.5px;color:${INK}">${home.map(dot).join('')}</div></div>`:''}
+    <div style="font-size:11px;color:${MUT};margin-top:14px;padding-top:8px;border-top:1px solid ${LINE}">Báo cáo dùng để xếp lớp, không thay thế chứng chỉ YCT chính thức. Mọi thắc mắc, phụ huynh vui lòng liên hệ bộ phận tư vấn Turtle Learn kèm mã báo cáo.</div>`;
+  return `${hdr}${info}${hero}
+  ${H('01','Kết quả theo khung YCT','YCT levels')}${lvCards}
+  ${H('02','Kết quả theo kỹ năng và cấp độ','Skills × levels')}${matrix}
+  <div class="newpage"></div>
+  ${H('03','Nhận xét của giáo viên','Teacher comments')}${teacher}
+  ${H('04','Đề xuất xếp lớp','Placement')}${board}
+  ${H('05','Lộ trình học tập dự kiến','Learning pathway')}${stairs}<div style="height:8px"></div>${goals}
+  ${sig}
+  ${guide}`;
+}
 function report(X, d){
   { const E = d.edit || {}; X = Object.assign({}, X); for (const k of ['name','age','date','mode']) if (E[k]!=null && E[k]!=='') X[k] = E[k]; }
+  if (setOf(X).levels) return reportPT(X, d);
   if (setOf(X).view) return reportV2(X, d);
   const R = calc(X), [rec, why] = recommend(X, R.total), over = (d.recOver||'').trim(), finalRec = over || rec;
   const tb = bandX(X,R.total), tr = CR[X.track]?X.track:'YCT', [ct, cl] = CR[tr];
@@ -1566,11 +1740,11 @@ function report(X, d){
   ${st.separate ? '' : `  <h3><i>03</i>Phương pháp đánh giá</h3>
   <div class="meth avoid"><div class="card"><b>Bài test${st.separate?'':' (80%)'}</b><ul>${st.method?st.method.map(m=>`<li>${esc(m)}</li>`).join('')+'</ul></div><div style="display:none"><ul>':''}<li>36 câu, 5 kỹ năng: Nghe, Nói, Đọc, Viết, Dịch.</li><li>Câu trắc nghiệm: đúng 1 điểm. Câu nói / viết câu / dịch: 2 – 1 – 0 điểm.</li><li>Điểm bài test = trung bình tỉ lệ các kỹ năng đã đánh giá.</li></ul></div>
     <div class="card"><b>${st.separate?`Thái độ học tập · không cộng vào điểm`:`Giáo viên đánh giá (20%) · ${ct}`}</b><ul>${crit}</ul></div></div>`}
-  <h3><i>${st.separate?'03':'04'}</i>${st.separate?'Kết quả chi tiết':'Chi tiết từng phần · nội dung kiểm tra '+esc(st.legacy?(X.lvl||''):st.name)}</h3>
-  ${st.separate ? detailTable(X,R,SKX) : `<table class="avoid"><thead><tr><th>Kỹ năng</th><th>Dạng bài</th><th>Nội dung kiểm tra</th><th style="text-align:right">Điểm</th></tr></thead><tbody>${parts}</tbody></table>`}
+  <h3><i>${st.separate?'03':'04'}</i>${st.separate?'Kết quả chi tiết':st.levels?'Bảng điểm theo kỹ năng và cấp độ':'Chi tiết từng phần · nội dung kiểm tra '+esc(st.legacy?(X.lvl||''):st.name)}</h3>
+  ${st.separate ? detailTable(X,R,SKX) : st.levels ? `<div class="avoid">${levelTableHTML(X)}</div>` : `<table class="avoid"><thead><tr><th>Kỹ năng</th><th>Dạng bài</th><th>Nội dung kiểm tra</th><th style="text-align:right">Điểm</th></tr></thead><tbody>${parts}</tbody></table>`}
   ${st.separate ? autoComment(X,R,over,d.edit,d.T) : `<h3><i>05</i>Nhận xét của giáo viên</h3>
   <div class="card note avoid">${esc(X.note)||'<span class="empty">—</span>'}</div>`}
-  <div class="avoid">${st.apt?'':'<p style="font-size:10px;color:#6b7280;font-style:italic;margin:10px 0 0;text-align:center">Bài đánh giá dành cho học sinh chưa học tiếng Trung, nhằm xác định khả năng tiếp thu và mức độ sẵn sàng để xếp lớp phù hợp.</p>'}
+  <div class="avoid">${st.apt||st.levels?'':'<p style="font-size:10px;color:#6b7280;font-style:italic;margin:10px 0 0;text-align:center">Bài đánh giá dành cho học sinh chưa học tiếng Trung, nhằm xác định khả năng tiếp thu và mức độ sẵn sàng để xếp lớp phù hợp.</p>'}
   <div class="sig" style="margin-top:6px"><div><b>Quản lý chuyên môn</b><div style="font-size:9.5px;color:#9ca3af;font-style:italic;margin-top:2px">(Ký và ghi rõ họ tên)</div>${d.sigM?`<div class="sp" style="display:flex;align-items:center;justify-content:center"><img src="${d.sigM}" alt="" style="max-height:44px;max-width:180px"></div>`:'<div class="sp"></div>'}${esc(d.manager||'Phạm Minh Khánh Ly')}</div><div><b>Giáo viên</b><div style="font-size:9.5px;color:#9ca3af;font-style:italic;margin-top:2px">(Ký và ghi rõ họ tên)</div>${d.sigT?`<div class="sp" style="display:flex;align-items:center;justify-content:center"><img src="${d.sigT}" alt="" style="max-height:44px;max-width:180px"></div>`:'<div class="sp"></div>'}${esc(X.teacher)}</div></div></div>
   ${st.separate ? guidePage(X,R,SKX,cl,over) : ''}
   <div class="foot"><span>Turtle Learn Vietnam · Making Learning Chinese Come Alive</span><span>${st.apt?'Confidential · Dành riêng cho phụ huynh học sinh':'Báo cáo đánh giá đầu vào'}</span></div>`;
@@ -1587,7 +1761,7 @@ function renderDetail(fresh){
   const R = calc(X), [rec,why] = recommend(X,R.total);
   $('recAuto').textContent = `Tự động: ${rec}${why?' — '+why:''}`; renderCls();
   const st = setOf(X); $('edBox').hidden = isSale; document.querySelector('#det .edit').style.display = isSale ? 'none' : ''; $('recAuto').style.display = isSale ? 'none' : '';
-  for (const id of ['eRes','eAtt','eNote','eBoard','eOuts','eRoad','eRoadNote','eTest']) $(id).closest('label').hidden = st.separate ? id==='eNote' : id!=='eNote';
+  for (const id of ['eRes','eAtt','eNote','eBoard','eOuts','eRoad','eRoadNote','eTest']) $(id).closest('label').hidden = st.separate ? id==='eNote' : st.levels ? !['eNote','eBoard','eRoad','eRoadNote','eTest'].includes(id) : id!=='eNote';
   if (fresh){ const E = d.edit || {}, A = edAuto(X); lastAuto = A;
     for (const [id,k] of ED) if (document.activeElement!==$(id)) $(id).value = E[k]!=null ? E[k] : (A[k]||''); }
   setPaper(report(X, {recOver:$('recOver').value, manager:$('manager').value, edit: edRead(), T: trialUI(), code: repCode(sel, X), ...sigsOf(d)}));
@@ -1647,7 +1821,7 @@ const trialUI = () => { const d = all.get(sel)||{}; return {on: $('trialSel').va
 const ED = [['eName','name'],['eAge','age'],['eDate','date'],['eMode','mode'],['eRes','obs'],['eAtt','sup'],['eNote','note'],['eBoard','board'],['eOuts','outs'],['eTest','test'],['eRoad','road'],['eRoadNote','roadNote']];
 function edAuto(X){ const d = all.get(sel)||{}; const R = calc(X), over = ($('recOver').value||'').trim();
   const A = setOf(X).separate ? autoParts(X,R,over,trialUI()) : {note: X.note||''};
-  if (setOf(X).view) Object.assign(A, {test: testDef(X), road: roadDefFor(X, over), roadNote: ROADNOTE_DEF}); return Object.assign({name:X.name||'', age:X.age||'', date:X.date||'', mode:X.mode||''}, A); }
+  if (setOf(X).view || setOf(X).levels) Object.assign(A, {test: testDef(X), road: roadDefFor(X, over), roadNote: ROADNOTE_DEF}); return Object.assign({name:X.name||'', age:X.age||'', date:X.date||'', mode:X.mode||''}, A); }
 function edRead(){ const d = all.get(sel); if (!d) return {}; const X = d.sheet||{};
   const Xi = Object.assign({}, X); for (const k of ['name','age','date','mode']){ const v=$(ED.find(e=>e[1]===k)[0]).value; if (v!=='' && v!==(X[k]||'')) Xi[k]=v; }
   const A = edAuto(Xi), E = {};

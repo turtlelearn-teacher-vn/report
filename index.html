@@ -2265,7 +2265,7 @@ function renderClasses(){
 function fillAClass(){ const sel=$('aClass'), cv=sel.value, list=Object.values(classes).sort((a,b)=>(a.hidden?1:0)-(b.hidden?1:0) || String(a.center+a.name).localeCompare(String(b.center+b.name)));
   sel.innerHTML='<option value="">Chọn lớp…</option>'+list.map(c=>`<option value="${esc(c.id)}"${c.id===cv?' selected':''}>${esc(c.name)}${c.center?' · '+esc(c.center):''}</option>`).join('');
   if (cv) renderAtt(); }
-function startSaleClasses(){ unsubs.push(onSnapshot(collection(fdb,'classes'), snap=>{ classes={}; for (const d of snap.docs) classes[d.id]=Object.assign({id:d.id}, d.data()); fillAClass(); }, err=>{ $('aMsg').textContent='Không tải được danh sách lớp ('+(err.code||'lỗi')+').'; })); }
+function startSaleClasses(){ unsubs.push(onSnapshot(collection(fdb,'classes'), snap=>{ classes={}; for (const d of snap.docs) classes[d.id]=Object.assign({id:d.id}, d.data()); fillAClass(); }, err=>{ $('aMsg').textContent = err.code==='permission-denied' ? 'Tài khoản sale chưa được Firestore cho xem lớp học. Quản lý cần dán quy tắc Firestore mới.' : 'Không tải được danh sách lớp ('+(err.code||'lỗi')+').'; })); }
 function clearClassForm(){ editCid=null; cTeach=new Set(); for (const k of ['cName','cCenter','cCourse','cHours','cLessons','cStudents','cN','cEntry']) $(k).value=''; renderTeach(); $('cMsg').textContent=''; }
 $('cNew').addEventListener('click', clearClassForm);
 $('cTeach').addEventListener('click', e=>{ const b=e.target.closest('[data-m]'); if(!b) return; const m=b.dataset.m; cTeach.has(m)?cTeach.delete(m):cTeach.add(m); renderTeach(); });
@@ -2305,7 +2305,7 @@ let aDocs = null, aUnsub = null, aStu = null;
 function startAtt(){
   if (aUnsub) return;
   aUnsub = onSnapshot(collection(fdb,'days'), snap=>{ aDocs={}; for (const d of snap.docs) aDocs[d.id]=d.data(); $('aMsg').textContent=''; renderAtt(); },
-    err=>{ $('aMsg').textContent='Không tải được ('+(err.code||'lỗi')+').'; });
+    err=>{ $('aMsg').textContent = err.code==='permission-denied' ? 'Chưa có quyền xem điểm danh. Quản lý cần dán quy tắc Firestore mới.' : 'Không tải được ('+(err.code||'lỗi')+').'; });
   unsubs.push(()=>{ if (aUnsub) aUnsub(); aUnsub=null; aDocs=null; });
 }
 function renderAtt(){
